@@ -1,6 +1,6 @@
 # The cantrips loop in this repo
 
-What the six storage verbs translate to here, which knowledge stores are enabled, and where the roadmap lives.
+What the storage verbs translate to here, which knowledge stores are enabled, and where the roadmap lives.
 Storage-touching skills read this doc instead of the plugin defaults.
 `/setup-cantrips-loop` wrote it; re-run that skill to change it.
 
@@ -21,6 +21,7 @@ Closing a finished feature is the human's act: close it through `/storage`, with
 - **Annotate the spec** (`annotate-spec`) — append the note under a `## Comments` heading at the end of the spec file, each entry prefixed with its date; the body above that heading stays frozen.
 - **Publish the tickets** (`publish-tickets`) — write one file per ticket to `.scratch/<feature>/NN-<slug>.md`, numbered from `01` in dependency order, blocking edges as the ticket body's "Blocked by" prose; the shared folder is what ties a ticket to its parent spec.
 - **Fetch the ticket** (`fetch-ticket`) — read the ticket file.
+- **Annotate the ticket** (`annotate-ticket`) — append the note, undated, under a `## Comments` heading at the end of the ticket file.
 - **Resolve the ticket** (`resolve-ticket`) — add or flip a `Status: resolved` line directly under the ticket's title; the verified acceptance-criterion checkboxes remain as evidence.
 
 Three invariants hold whatever the backend: an annotation appends without touching what is already there and stays time-ordered; an annotation recording a revised decision governs over the body it revises, so later readers judge the spec as amended; and a published ticket is traceable to its parent spec.
