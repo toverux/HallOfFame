@@ -1,7 +1,7 @@
 # Paradox Mods previews
 
 The mod's Paradox Mods gallery images live in `~/Documents/Hall of Fame/Previews.af`: six 1920×1080 px slides at 72 dpi, so a font size in points is its height in pixels on the slide.
-They are edited live through the `affinity` MCP tools; load the `affinity-wine` skill before the first call.
+They are edited live through the `affinity` MCP tools; load the `gm-affinity-wine` skill before the first call.
 
 ## Style
 
@@ -40,7 +40,7 @@ A new shape takes its colour from this table, so the palette stays exact to the 
 | Credit                                          | Cities 0.4 Regular             | 22.5    |
 | Stats date range                                | Overpass SemiBold, alpha 112   | 30      |
 
-Overpass resolves as `OverpassRoman-SemiBold`, the static instance `affinity-wine` describes. Mock game UI (the slide 1 tooltip) keeps the game's own sizes.
+Overpass resolves as `OverpassRoman-SemiBold`, the static instance `gm-affinity-wine` describes. Mock game UI (the slide 1 tooltip) keeps the game's own sizes.
 
 ## Layout
 
