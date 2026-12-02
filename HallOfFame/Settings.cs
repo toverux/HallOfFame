@@ -661,7 +661,8 @@ public sealed class
     // necessarily have a username attached to it. Users only logged in via Paradox (standalone)
     // will have no username set by default and will be asked to set it in the mod's settings when
     // they first upload a screenshot.
-    var userName = PlatformManager.instance.userName;
+    // Null when no platform backend provides the signed-in user.
+    var userName = PlatformManager.instance.userName ?? string.Empty;
 
     // Strip leading # from username, Xbox accounts have it.
     this.CreatorName = userName.StartsWith("#") ? userName[1..] : userName;
