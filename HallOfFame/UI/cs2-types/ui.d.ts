@@ -244,7 +244,10 @@ declare module "cs2/ui" {
   }
   export type Action = () => void | boolean;
   export type Action1D = (value: number) => void | boolean;
+  export type Action2D = (value: Number2) => void | boolean;
   export interface InputActionsDefinition {
+  	"Step Value": Action1D;
+  	"Radial focus": Action2D;
   	"Move Horizontal": Action1D;
   	"Change Slider Value": Action1D;
   	"Change Tool Option": Action1D;
@@ -301,6 +304,8 @@ declare module "cs2/ui" {
   	"Switch Toolmode": Action;
   	"Toggle Snapping": Action;
   	"Toggle Contour Lines": Action;
+  	"Switch Parallel Side": Action;
+  	"Mirror Placement": Action;
   	"Capture Keyframe": Action;
   	"Reset Property": Action;
   	"Toggle Property": Action;
@@ -316,6 +321,10 @@ declare module "cs2/ui" {
   	"Speed 1": Action;
   	"Speed 2": Action;
   	"Speed 3": Action;
+  	"Speed mode on": Action;
+  	"Speed mode off": Action;
+  	"Speed up": Action;
+  	"Speed down": Action;
   	"Bulldozer": Action;
   	"Exit Underground Mode": Action;
   	"Enter Underground Mode": Action;

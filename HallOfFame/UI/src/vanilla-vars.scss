@@ -20,7 +20,7 @@ $font-size-xl: var(--fontSizeXL); // calc(14rem * var(--fontScale) + 6rem)
 $gradient-highlight-end: var(--gradientHighlightEnd); // #3969ce
 $gradient-highlight-start: var(--gradientHighlightStart); // #4ac0f0
 $highlight-bright-blue: var(--highlightBrightBlue); // #4ac0f0
-$highlight-green: #41d880; // #41d880
+$highlight-green: #41d880; // var(--highlightGreen)
 $ifs-page-button-color: #1885ac; // var(--ifsPageButtonColor:var(--commonCyan:#1885ac))
 $menu-active-color-bright: var(--menuActiveColorBright); // white
 $menu-blur: var(--menuBlur); // brightness(60%) contrast(90%) blur(7px)
@@ -39,7 +39,7 @@ $panel-gradient-start: var(--panelGradientStart); // var(--gradientDarkBlueStart
 $stroke-1: var(--stroke1); // 1px at every resolution
 $stroke-3: var(--stroke3); // 2px, then 3px from 1600x900
 $text-color: var(--textColor); // var(--normalTextColor:#F0FBFF)
-$warning-color: #ffa42d; // #ffa42d
+$warning-color: #ffa42d; // var(--warningColor)
 $panel-gradient-middle: var(--panelGradientMiddle); // var(--gradientDarkBlueMiddle:rgba(41,62,80,var(--gradientOpacity:0.9)))
 
 // Game's "Legacy interface" vars
