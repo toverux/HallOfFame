@@ -125,6 +125,12 @@ public sealed class Mod : IMod {
   );
 
   public void OnLoad(UpdateSystem updateSystem) {
+    // While the game quits, a playset change that adds a code mod loads every mod again once the
+    // world is destroyed and the other mods disposed: there is nothing left to load into.
+    if (updateSystem.World is null) {
+      return;
+    }
+
     try {
       // Build the API seam consumed by the framework layer; it must exist before any system or the
       // settings login can use it.
