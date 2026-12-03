@@ -41,4 +41,10 @@ internal interface IDashboardPresentationSink {
   /// Puts the screenshot on the slideshow, which the panel closes over.
   /// </summary>
   void ShowInSlideshow(Screenshot screenshot);
+
+  /// <summary>
+  /// Shows whether the screenshot's image is downloading, apart from the detail's state, which a
+  /// save or deletion started meanwhile publishes again.
+  /// </summary>
+  void SetDownloading(bool isDownloading);
 }

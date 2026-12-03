@@ -62,6 +62,10 @@ const detail$ = lazyBindValue<DashboardDetailState>(GROUP, 'detail', { status: '
 // Empty until the dashboard opens, and when the playset cannot be read.
 const assetMods$ = lazyBindValue<readonly JsonMod[]>(GROUP, 'assetMods', []);
 
+const isDownloading$ = lazyBindValue<boolean>(GROUP, 'isDownloading', false);
+
+const downloadDirectory$ = lazyBindValue<string>(GROUP, 'downloadDirectory', '');
+
 /**
  * Subscribes to the dashboard's state, which C# owns,
  * so the panel is open exactly when it is not `closed`.
@@ -154,4 +158,27 @@ export function deleteDashboardScreenshot(): void {
  */
 export function showDashboardScreenshotInSlideshow(): void {
   trigger(GROUP, 'showInSlideshow');
+}
+
+/**
+ * Subscribes to whether the image of the screenshot the detail view holds is downloading, kept
+ * apart from the detail's state, which a save or deletion started meanwhile publishes again.
+ */
+export function useIsDashboardDownloading(): boolean {
+  return useValue(isDownloading$());
+}
+
+/**
+ * Subscribes to the folder a download goes to, the game's screenshots folder.
+ */
+export function useDashboardDownloadDirectory(): string {
+  return useValue(downloadDirectory$());
+}
+
+/**
+ * Downloads the 4K image of the screenshot the detail view holds into the game's screenshots
+ * folder; ignored while another download or a mutation is on its way.
+ */
+export function downloadDashboardScreenshot(): void {
+  trigger(GROUP, 'download');
 }

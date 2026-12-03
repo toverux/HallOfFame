@@ -247,6 +247,8 @@
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Delete]": "刪除",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Open in Web Viewer]": "在網頁檢視器中開啟",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Show in Slideshow]": "在輪播中顯示",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION[Download]": "下載圖片",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION_TOOLTIP[Download]": "將這張圖片以最高解析度儲存至「{DIRECTORY}」",
   "Menu.NOTIFICATION_TITLE[HallOfFame.CreatorStats]": "你的 Hall of Fame 統計資料",
   "Menu.NOTIFICATION_DESCRIPTION[HallOfFame.CreatorStats]": "你已發布 {SCREENSHOTS_COUNT} 張圖片，在 {VIEWS_COUNT} 次瀏覽中獲得 {LIKES_COUNT} 個讚！",
   "Options.SECTION[HallOfFame.HallOfFame.Mod]": "Hall of Fame",

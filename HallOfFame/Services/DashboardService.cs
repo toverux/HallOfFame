@@ -24,6 +24,8 @@ internal sealed class DashboardService(
   IModLog log,
   IDashboardPresentationSink sink
 ) {
+  private readonly ScreenshotExporter exporter = new(api);
+
   private DashboardState state = DashboardState.Closed;
 
   private DashboardDetailState detail = DashboardDetailState.Closed;
@@ -46,6 +48,12 @@ internal sealed class DashboardService(
   /// rather than stacked over it.
   /// </summary>
   private bool isConfirming;
+
+  /// <summary>
+  /// Whether an image download is on its way, kept apart from <see cref="detail"/>: a save or
+  /// deletion may start meanwhile, and each publishes a detail of its own.
+  /// </summary>
+  private bool isDownloading;
 
   /// <summary>
   /// Fetches and publishes the creator's collection and stats, through a loading state.
@@ -314,6 +322,50 @@ internal sealed class DashboardService(
 
     sink.ShowInSlideshow(held);
     this.Close();
+  }
+
+  /// <summary>
+  /// Downloads the 4K image of the screenshot the detail view holds into
+  /// <paramref name="directory"/>, so its creator gets their picture back.
+  /// Ignored while another download or a mutation is on its way, the image of a screenshot being
+  /// deleted being about to go; a download holds back no mutation, as it only reads.
+  /// A network failure shows in the game's message dialog, a failed write as a bug of the mod's.
+  /// Designed never to throw, so the caller can fire-and-forget it.
+  /// Resolves to whether the image reached the disk.
+  /// </summary>
+  internal async Task<bool> Download(string directory) {
+    if (this.isDownloading ||
+      this.detail is not {
+        Status: DashboardStatus.Loaded, Screenshot: {} held, IsSaving: false, IsDeleting: false
+      }) {
+      return false;
+    }
+
+    var isDownloaded = false;
+
+    this.isDownloading = true;
+    sink.SetDownloading(true);
+
+    try {
+      var filePath = await this.exporter.Export(held, directory);
+
+      isDownloaded = true;
+
+      log.Info($"{nameof(DashboardService)}: Downloaded {held} image to {filePath}.");
+    }
+    catch (Exception ex) {
+      this.LogFailure(ex);
+
+      if (ex is HttpException) {
+        sink.ShowError(ex.GetUserFriendlyMessage());
+      }
+    }
+    finally {
+      this.isDownloading = false;
+      sink.SetDownloading(false);
+    }
+
+    return isDownloaded;
   }
 
   private async Task Load() {

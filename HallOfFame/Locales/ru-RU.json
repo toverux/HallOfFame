@@ -247,6 +247,8 @@
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Delete]": "Удалить",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Open in Web Viewer]": "Открыть в Web Viewer",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Show in Slideshow]": "Показать в слайд-шоу",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION[Download]": "Скачать изображение",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION_TOOLTIP[Download]": "Сохранить изображение в полном разрешении в папку «{DIRECTORY}»",
   "Menu.NOTIFICATION_TITLE[HallOfFame.CreatorStats]": "Ваша статистка Hall of Fame",
   "Menu.NOTIFICATION_DESCRIPTION[HallOfFame.CreatorStats]": "Вы опубликовали {SCREENSHOTS_COUNT} снимков и получили {LIKES_COUNT} лайк(ов) при {VIEWS_COUNT} просмотров!",
   "Options.SECTION[HallOfFame.HallOfFame.Mod]": "Hall of Fame",

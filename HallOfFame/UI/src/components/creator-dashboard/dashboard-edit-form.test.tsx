@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { makeJsonMod, makeMod, makeScreenshot, noop } from '../../testing/fixtures';
-import { getTriggers, resetBindings, setBinding } from '../../testing/game-setup';
+import { getTriggers, resetBindings, setBinding, setTranslations } from '../../testing/game-setup';
 import { getUsageEvents } from '../../testing/usage-events';
 import { DashboardEditForm } from './dashboard-edit-form';
 
@@ -19,6 +19,8 @@ const showEvent = 'hallOfFame.dashboard.showInSlideshow';
 
 const openViewerEvent = 'hallOfFame.common.openViewerLink';
 
+const downloadEvent = 'hallOfFame.dashboard.download';
+
 // `translate()` returns the id when no fallback is given, so a label is its id.
 const saveLabel = 'HallOfFame.UI.Dashboard.EDIT_ACTION[Save]';
 
@@ -27,6 +29,8 @@ const deleteLabel = 'HallOfFame.UI.Dashboard.EDIT_ACTION[Delete]';
 const showLabel = 'HallOfFame.UI.Dashboard.EDIT_ACTION[Show in Slideshow]';
 
 const openViewerLabel = 'HallOfFame.UI.Dashboard.EDIT_ACTION[Open in Web Viewer]';
+
+const downloadLabel = 'HallOfFame.UI.Dashboard.EDIT_ACTION[Download]';
 
 const screenshot = makeScreenshot({
   id: 'a',
@@ -215,9 +219,47 @@ describe('DashboardEditForm', () => {
     await openActionsMenu();
     await userEvent.setup().click(screen.getByText(deleteLabel));
     await userEvent.setup().click(screen.getByText(showLabel));
+    await userEvent.setup().click(screen.getByText(downloadLabel));
 
     expect(triggered(deleteEvent)).toEqual([]);
     expect(triggered(showEvent)).toEqual([]);
+    expect(triggered(downloadEvent)).toEqual([]);
+  });
+
+  it(`downloads the screenshot's image, the menu kept open to show its progress`, async () => {
+    renderForm();
+
+    await openActionsMenu();
+    await userEvent.setup().click(screen.getByText(downloadLabel));
+
+    expect(triggered(downloadEvent)).toEqual([[]]);
+    expect(screen.getByText(downloadLabel)).toBeDefined();
+  });
+
+  it(`holds the download while one is on its way`, async () => {
+    setBinding('hallOfFame.dashboard', 'isDownloading', true);
+
+    renderForm();
+
+    await openActionsMenu();
+    await userEvent.setup().click(screen.getByText(downloadLabel));
+
+    expect(triggered(downloadEvent)).toEqual([]);
+  });
+
+  it(`names the folder the download goes to`, async () => {
+    setTranslations({
+      'HallOfFame.UI.Dashboard.EDIT_ACTION_TOOLTIP[Download]': 'Save to “{DIRECTORY}”'
+    });
+    setBinding('hallOfFame.dashboard', 'downloadDirectory', 'D:/Shots');
+
+    renderForm();
+
+    await openActionsMenu();
+
+    fireEvent.mouseOver(screen.getByText(downloadLabel));
+
+    expect(await screen.findByText('Save to “D:/Shots”')).toBeDefined();
   });
 
   it(`opens the screenshot's Web Viewer page, through the tracked link`, async () => {

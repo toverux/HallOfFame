@@ -247,6 +247,8 @@
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Delete]": "削除",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Open in Web Viewer]": "Webビューアーで開く",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Show in Slideshow]": "スライドショーで表示",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION[Download]": "画像をダウンロード",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION_TOOLTIP[Download]": "フル解像度の画像を「{DIRECTORY}」に保存",
   "Menu.NOTIFICATION_TITLE[HallOfFame.CreatorStats]": "あなたのHall of Fame統計",
   "Menu.NOTIFICATION_DESCRIPTION[HallOfFame.CreatorStats]": "{SCREENSHOTS_COUNT}枚の画像を投稿し、{VIEWS_COUNT}回の閲覧で{LIKES_COUNT}件のいいねを獲得しました！",
   "Options.SECTION[HallOfFame.HallOfFame.Mod]": "Hall of Fame",

@@ -1,7 +1,9 @@
 import classNames from 'classnames';
+import { LocalizedString } from 'cs2/l10n';
 import { Dropdown, DropdownItem, type DropdownTheme, DropdownToggle, Icon } from 'cs2/ui';
 import { type ReactElement, useContext } from 'react';
 import type { Screenshot } from '../../common';
+import downloadSrc from '../../icons/fontawesome/arrow-down-to-bracket-solid.svg';
 import externalLinkSrc from '../../icons/fontawesome/arrow-up-right-from-square-solid.svg';
 import expandSolidSrc from '../../icons/fontawesome/expand-solid.svg';
 import { getClassesModule, iconTintFromStylesheet, useTranslate } from '../../utils';
@@ -9,11 +11,15 @@ import * as bindings from '../../utils/bindings';
 import { defaultButtonSounds } from '../../vanilla-modules/game-ui/common/input/button/button';
 import { DropdownContext } from '../../vanilla-modules/game-ui/common/input/dropdown/dropdown';
 import { PreloadImages } from '../preload-images';
+import { Tooltip } from '../tooltip';
 import * as formShared from '../screenshot-form/shared.module.scss';
 import * as styles from './dashboard-actions-menu.module.scss';
 
 // The chevron vanilla's dropdown shows closed, kept open too and turned over.
 const chevronSrc = 'Media/Glyphs/StrokeArrowDown.svg';
+
+// The download's glyph while it runs, in place of its own.
+const progressSrc = 'Media/Glyphs/Progress.svg';
 
 const coDropdownTheme = getClassesModule(
   'game-ui/common/input/dropdown/themes/default.module.scss',
@@ -45,12 +51,21 @@ const menuTheme: DropdownTheme = {
 const toggleSounds = { ...defaultButtonSounds, hover: null };
 
 // Fetched with the detail rather than on the frame the menu first opens.
-const menuIcons: readonly string[] = [chevronSrc, expandSolidSrc, externalLinkSrc];
+const menuIcons: readonly string[] = [
+  chevronSrc,
+  expandSolidSrc,
+  externalLinkSrc,
+  downloadSrc,
+  progressSrc
+];
 
 /**
- * The two ways to see the screenshot, behind a More toggle before Save in the action row.
+ * The two ways to see the screenshot and the download of its image, behind a More toggle before
+ * Save in the action row.
  * Show in slideshow is offered on the main menu alone, where the slideshow shows, and held while
  * a mutation is on its way, as C# holds it: the slideshow would be handed a record about to change.
+ * The download is held too, a deletion taking the image away, and while it runs, the item keeping
+ * the menu open to show its progress.
  */
 export function DashboardActionsMenu({
   screenshot,
@@ -65,6 +80,10 @@ export function DashboardActionsMenu({
 
   // The dashboard also opens in the main menu with the slideshow off, from the options page.
   const isSlideshowEnabled = bindings.useIsSlideshowEnabled();
+
+  const isDownloading = bindings.useIsDashboardDownloading();
+
+  const downloadDirectory = bindings.useDashboardDownloadDirectory();
 
   return (
     <>
@@ -93,6 +112,28 @@ export function DashboardActionsMenu({
               onChange={() => bindings.openViewerLink(screenshot.viewerUrl, 'dashboard')}>
               {translate('HallOfFame.UI.Dashboard.EDIT_ACTION[Open in Web Viewer]')}
             </DropdownItem>
+
+            <Tooltip
+              direction='left'
+              className={styles.menuItemTooltip}
+              tooltip={
+                <LocalizedString
+                  id='HallOfFame.UI.Dashboard.EDIT_ACTION_TOOLTIP[Download]'
+                  args={{ DIRECTORY: downloadDirectory }}
+                />
+              }>
+              {/* Kept open on select: the item shows the download's progress. */}
+              <DropdownItem<string>
+                value='download'
+                className={classNames({ [styles.menuItemSpinning]: isDownloading })}
+                disabled={isMutating || isDownloading}
+                icon={isDownloading ? progressSrc : downloadSrc}
+                iconTint={iconTintFromStylesheet}
+                closeOnSelect={false}
+                onChange={bindings.downloadDashboardScreenshot}>
+                {translate('HallOfFame.UI.Dashboard.EDIT_ACTION[Download]')}
+              </DropdownItem>
+            </Tooltip>
           </>
         }>
         <DropdownToggle

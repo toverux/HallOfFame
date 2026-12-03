@@ -247,6 +247,8 @@
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Delete]": "删除",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Open in Web Viewer]": "在网页查看器中打开",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Show in Slideshow]": "在幻灯片中显示",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION[Download]": "下载图片",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION_TOOLTIP[Download]": "将原图保存至“{DIRECTORY}”",
   "Menu.NOTIFICATION_TITLE[HallOfFame.CreatorStats]": "您的城市画廊数据统计",
   "Menu.NOTIFICATION_DESCRIPTION[HallOfFame.CreatorStats]": "您已上传{SCREENSHOTS_COUNT} 张截图，并获得{VIEWS_COUNT} 次浏览与{LIKES_COUNT} 个点赞。",
   "Options.SECTION[HallOfFame.HallOfFame.Mod]": "城市画廊",

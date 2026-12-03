@@ -247,6 +247,8 @@
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Delete]": "Verwijderen",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Open in Web Viewer]": "Openen in de Webviewer",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Show in Slideshow]": "Tonen in de slideshow",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION[Download]": "Afbeelding downloaden",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION_TOOLTIP[Download]": "De afbeelding op volledige resolutie opslaan in “{DIRECTORY}”",
   "Menu.NOTIFICATION_TITLE[HallOfFame.CreatorStats]": "Jouw Hall of Fame-statistieken",
   "Menu.NOTIFICATION_DESCRIPTION[HallOfFame.CreatorStats]": "Je hebt {SCREENSHOTS_COUNT} afbeelding(en) geplaatst en hebt {LIKES_COUNT} vind-ik-leuk(s) gekregen voor {VIEWS_COUNT} weergaven!",
   "Options.SECTION[HallOfFame.HallOfFame.Mod]": "Hall of Fame",

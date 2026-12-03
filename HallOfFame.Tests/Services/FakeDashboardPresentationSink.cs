@@ -41,6 +41,11 @@ internal sealed class FakeDashboardPresentationSink : IDashboardPresentationSink
 
   internal int DeletedSoundCount { get; private set; }
 
+  /// <summary>
+  /// Every push of the downloading indicator, in order.
+  /// </summary>
+  internal List<bool> DownloadingLog { get; } = [];
+
   public void Publish(DashboardState state) {
     this.LastState = state;
 
@@ -79,4 +84,6 @@ internal sealed class FakeDashboardPresentationSink : IDashboardPresentationSink
   public void PlayDeletedSound() => this.DeletedSoundCount++;
 
   public void ShowInSlideshow(Screenshot screenshot) => this.ShownInSlideshow.Add(screenshot);
+
+  public void SetDownloading(bool isDownloading) => this.DownloadingLog.Add(isDownloading);
 }

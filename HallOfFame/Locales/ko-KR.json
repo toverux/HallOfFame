@@ -247,6 +247,8 @@
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Delete]": "삭제",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Open in Web Viewer]": "웹 뷰어에서 열기",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Show in Slideshow]": "슬라이드쇼에서 보기",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION[Download]": "이미지 다운로드",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION_TOOLTIP[Download]": "최대 해상도 이미지를 “{DIRECTORY}”에 저장합니다",
   "Menu.NOTIFICATION_TITLE[HallOfFame.CreatorStats]": "사용자님의 Hall of Fame 통계",
   "Menu.NOTIFICATION_DESCRIPTION[HallOfFame.CreatorStats]": "{SCREENSHOTS_COUNT}장의 사진을 게시하고, 그 사진들은 {VIEWS_COUNT}번 읽힐 동안 {LIKES_COUNT}개의 추천을 받았습니다.",
   "Options.SECTION[HallOfFame.HallOfFame.Mod]": "Hall of Fame",

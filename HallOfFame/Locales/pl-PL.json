@@ -247,6 +247,8 @@
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Delete]": "Usuń",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Open in Web Viewer]": "Otwórz w Web Viewer",
   "HallOfFame.UI.Dashboard.EDIT_ACTION[Show in Slideshow]": "Pokaż w pokazie slajdów",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION[Download]": "Pobierz obraz",
+  "HallOfFame.UI.Dashboard.EDIT_ACTION_TOOLTIP[Download]": "Zapisz obraz w pełnej rozdzielczości w „{DIRECTORY}”",
   "Menu.NOTIFICATION_TITLE[HallOfFame.CreatorStats]": "Twoje statystyki Hall of Fame",
   "Menu.NOTIFICATION_DESCRIPTION[HallOfFame.CreatorStats]": "Opublikowałeś {SCREENSHOTS_COUNT} obraz(ów) i otrzymałeś {LIKES_COUNT} polubień na {VIEWS_COUNT} wyświetleń!",
   "Options.SECTION[HallOfFame.HallOfFame.Mod]": "Hall of Fame",

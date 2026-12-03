@@ -1,3 +1,4 @@
+@use "../../common";
 @use "../../vanilla-vars" as vanilla;
 @use "../screenshot-form/shared" as form;
 @use "./shared" as dashboard;
@@ -82,6 +83,18 @@
         background-color: var(--hofTextDim);
       }
     }
+
+    // The download while it runs, its glyph swapped for the progress one.
+    &--spinning [class*="iconImg"] {
+      @include common.spin;
+    }
+  }
+
+  // An item's tooltip, over the popup: inside a panel backdrop, vanilla lifts a dropdown's popup to
+  // z-index 10000, above its tooltips, both mounted at the root, so the balloon would slide under
+  // the popup it points out of.
+  &-itemTooltip {
+    z-index: 10001;
   }
 
   // Sized in `em` so the glyph tracks the label beside it.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using HallOfFame.Domain;
@@ -1312,6 +1313,211 @@ public sealed class DashboardServiceTests {
     Assert.Equal(DashboardStatus.Loaded, sink.LastState.Status);
   }
 
+  [Fact]
+  public async Task Download_WritesTheHeldScreenshots4KImage_ThroughTheDownloadingIndicator() {
+    var directory = DashboardServiceTests.CreateTempDirectory();
+
+    try {
+      var downloadedUrls = new List<string>();
+      var sink = new FakeDashboardPresentationSink();
+
+      var service = await DashboardServiceTests.OpenDetailOfA(
+        new Screenshot {
+          Id = "a",
+          ImageUrl4K = "https://img/a-4k.jpg"
+        },
+        sink,
+        downloadImage: url => {
+          downloadedUrls.Add(url);
+
+          return Task.FromResult(new byte[] { 1, 2, 3 });
+        }
+      );
+
+      Assert.True(await service.Download(directory));
+
+      Assert.Equal(["https://img/a-4k.jpg"], downloadedUrls);
+      Assert.Equal([1, 2, 3], File.ReadAllBytes(Assert.Single(Directory.GetFiles(directory))));
+      Assert.Equal([true, false], sink.DownloadingLog);
+
+      // The indicator is a binding of its own: the detail is not published again.
+      Assert.Empty(sink.Log);
+    }
+    finally {
+      Directory.Delete(directory, recursive: true);
+    }
+  }
+
+  [Fact]
+  public async Task Download_WhileDownloading_IsIgnored() {
+    var gate = new TaskCompletionSource<byte[]>();
+    var downloadCount = 0;
+    var sink = new FakeDashboardPresentationSink();
+
+    var service = await DashboardServiceTests.OpenDetailOfA(
+      new Screenshot {
+        Id = "a"
+      },
+      sink,
+      downloadImage: _ => {
+        downloadCount++;
+
+        return gate.Task;
+      }
+    );
+
+    var first = service.Download("unused");
+
+    Assert.False(await service.Download("unused"));
+    Assert.Equal(1, downloadCount);
+
+    // Released with a failure, so nothing reaches the disk.
+    gate.SetException(new HttpNetworkException("1", "offline"));
+    await first;
+
+    Assert.Equal([true, false], sink.DownloadingLog);
+  }
+
+  [Fact]
+  public async Task Download_WhileSaving_DoesNothing() {
+    var gate = new TaskCompletionSource<Screenshot>();
+    var downloadCount = 0;
+    var sink = new FakeDashboardPresentationSink();
+
+    var service = await DashboardServiceTests.OpenDetailOfA(
+      new Screenshot {
+        Id = "a"
+      },
+      sink,
+      updateScreenshot: (_, _) => gate.Task,
+      downloadImage: _ => {
+        downloadCount++;
+
+        return Task.FromException<byte[]>(new HttpNetworkException("1", "offline"));
+      }
+    );
+
+    var save = service.Update(
+      new ScreenshotUpdate {
+        CityName = "New Town"
+      }
+    );
+
+    Assert.False(await service.Download("unused"));
+
+    gate.SetResult(
+      new Screenshot {
+        Id = "a"
+      }
+    );
+    await save;
+
+    Assert.Equal(0, downloadCount);
+    Assert.Empty(sink.DownloadingLog);
+  }
+
+  /// <summary>
+  /// A download only reads the screenshot, so an edit started while it runs goes through.
+  /// </summary>
+  [Fact]
+  public async Task Update_WhileDownloading_Saves() {
+    var gate = new TaskCompletionSource<byte[]>();
+    var sink = new FakeDashboardPresentationSink();
+
+    var service = await DashboardServiceTests.OpenDetailOfA(
+      new Screenshot {
+        Id = "a"
+      },
+      sink,
+      updateScreenshot: (_, update) => Task.FromResult(
+        new Screenshot {
+          Id = "a",
+          CityName = update.CityName ?? string.Empty
+        }
+      ),
+      downloadImage: _ => gate.Task
+    );
+
+    var download = service.Download("unused");
+
+    Assert.True(
+      await service.Update(
+        new ScreenshotUpdate {
+          CityName = "New Town"
+        }
+      )
+    );
+
+    gate.SetException(new HttpNetworkException("1", "offline"));
+    await download;
+
+    Assert.Equal("New Town", sink.LastDetail.Screenshot?.CityName);
+  }
+
+  [Fact]
+  public async Task Download_HttpFailure_ShowsTheError_AndLogsSilently() {
+    var silent = new List<Exception>();
+    var recoverable = new List<Exception>();
+    var sink = new FakeDashboardPresentationSink();
+
+    var service = await DashboardServiceTests.OpenDetailOfA(
+      new Screenshot {
+        Id = "a"
+      },
+      sink,
+      log: new FakeModLog {
+        ErrorSilentImpl = silent.Add,
+        ErrorRecoverableImpl = recoverable.Add
+      },
+      downloadImage: _ => Task.FromException<byte[]>(new HttpNetworkException("1", "offline"))
+    );
+
+    Assert.False(await service.Download("unused"));
+
+    Assert.Equal(
+      $"HallOfFame.Common.ERROR_MESSAGE[{typeof(HttpNetworkException).FullName}]",
+      Assert.Single(sink.Errors).id
+    );
+    Assert.Single(silent);
+    Assert.Empty(recoverable);
+    Assert.Equal([true, false], sink.DownloadingLog);
+  }
+
+  /// <summary>
+  /// A failed write is the mod's to report, through the game's error dialog the log raises, not the
+  /// message dialog a network failure shows.
+  /// </summary>
+  [Fact]
+  public async Task Download_WriteFailure_LogsRecoverably_WithoutTheMessageDialog() {
+    // A file where the directory should be, which the write cannot create.
+    var notADirectory = Path.GetTempFileName();
+
+    try {
+      var recoverable = new List<Exception>();
+      var sink = new FakeDashboardPresentationSink();
+
+      var service = await DashboardServiceTests.OpenDetailOfA(
+        new Screenshot {
+          Id = "a"
+        },
+        sink,
+        log: new FakeModLog {
+          ErrorRecoverableImpl = recoverable.Add
+        },
+        downloadImage: _ => Task.FromResult(new byte[] { 1, 2, 3 })
+      );
+
+      Assert.False(await service.Download(notADirectory));
+
+      Assert.IsType<IOException>(Assert.Single(recoverable), exactMatch: false);
+      Assert.Empty(sink.Errors);
+      Assert.Equal([true, false], sink.DownloadingLog);
+    }
+    finally {
+      File.Delete(notADirectory);
+    }
+  }
+
   private static FakeApi CreateApi(
     string[] ids,
     CreatorStats stats,
@@ -1329,8 +1535,9 @@ public sealed class DashboardServiceTests {
   }
 
   /// <summary>
-  /// A service showing the detail of "a", held in full, in a collection of "a" and "b",
-  /// the mutations wired as given and the stats answered in turn from the queue, the first on open.
+  /// A service showing the detail of "a", held in full, in a collection of "a" and "b", the
+  /// mutations and the image download wired as given and the stats answered in turn from the queue,
+  /// the first on open.
   /// </summary>
   private static async Task<DashboardService> OpenDetailOfA(
     Screenshot held,
@@ -1339,7 +1546,8 @@ public sealed class DashboardServiceTests {
     FakeModLog? log = null,
     Func<string, Task>? deleteScreenshot = null,
     Queue<CreatorStats>? stats = null,
-    Func<Task<CreatorStats>>? getStats = null
+    Func<Task<CreatorStats>>? getStats = null,
+    Func<string, Task<byte[]>>? downloadImage = null
   ) {
     var api = new FakeApi {
       GetMyScreenshotsImpl = () => Task.FromResult<IReadOnlyList<DashboardScreenshot>>(
@@ -1349,7 +1557,8 @@ public sealed class DashboardServiceTests {
         getStats ?? (() => Task.FromResult(stats?.Dequeue() ?? new CreatorStats())),
       GetScreenshotImpl = _ => Task.FromResult(held),
       UpdateScreenshotImpl = updateScreenshot,
-      DeleteScreenshotImpl = deleteScreenshot
+      DeleteScreenshotImpl = deleteScreenshot,
+      DownloadImageImpl = downloadImage
     };
 
     var service = new DashboardService(api, log ?? new FakeModLog(), sink);
@@ -1366,4 +1575,12 @@ public sealed class DashboardServiceTests {
     new() {
       Id = id
     };
+
+  private static string CreateTempDirectory() {
+    var path = Path.Combine(Path.GetTempPath(), $"hof-dashboard-{Guid.NewGuid():N}");
+
+    Directory.CreateDirectory(path);
+
+    return path;
+  }
 }

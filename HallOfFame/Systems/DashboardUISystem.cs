@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 using Colossal.UI.Binding;
 using Game;
@@ -29,6 +30,11 @@ namespace HallOfFame.Systems;
 internal sealed partial class DashboardUISystem : UISystemBase, IDashboardPresentationSink {
   private const string BindingGroup = "hallOfFame.dashboard";
 
+  /// <summary>
+  /// The game's screenshots folder, normalized for the tooltip that shows it.
+  /// </summary>
+  private static readonly string DownloadDirectory = Path.GetFullPath(Mod.GameScreenshotsPath);
+
   private DashboardService service = null!;
 
   private SlideshowUISystem slideshowUISystem = null!;
@@ -43,6 +49,15 @@ internal sealed partial class DashboardUISystem : UISystemBase, IDashboardPresen
   private ValueBinding<DashboardDetailState> detailBinding = null!;
 
   private ValueBinding<Colossal.PSI.Common.Mod[]> assetModsBinding = null!;
+
+  private ValueBinding<bool> isDownloadingBinding = null!;
+
+  #if DEBUG
+  /// <summary>
+  /// Debug/development reading of whether a download is on its way.
+  /// </summary>
+  internal bool DebugIsDownloading => this.isDownloadingBinding.value;
+  #endif
 
   protected override void OnCreate() {
     base.OnCreate();
@@ -83,6 +98,23 @@ internal sealed partial class DashboardUISystem : UISystemBase, IDashboardPresen
       );
 
       this.AddBinding(this.assetModsBinding);
+
+      this.isDownloadingBinding = new ValueBinding<bool>(
+        DashboardUISystem.BindingGroup,
+        "isDownloading",
+        false
+      );
+
+      this.AddBinding(this.isDownloadingBinding);
+
+      // Where a download goes, for the action's tooltip; fixed for the game session.
+      this.AddBinding(
+        new ValueBinding<string>(
+          DashboardUISystem.BindingGroup,
+          "downloadDirectory",
+          DashboardUISystem.DownloadDirectory
+        )
+      );
 
       // Fire-and-forget edges: the service entry points are designed never to throw.
       // The more-actions menu opens it in the main menu, the mod menu button everywhere else.
@@ -163,6 +195,14 @@ internal sealed partial class DashboardUISystem : UISystemBase, IDashboardPresen
           DashboardUISystem.BindingGroup,
           "showInSlideshow",
           this.service.ShowInSlideshow
+        )
+      );
+
+      this.AddBinding(
+        new TriggerBinding(
+          DashboardUISystem.BindingGroup,
+          "download",
+          this.DownloadScreenshot
         )
       );
     }
@@ -253,6 +293,17 @@ internal sealed partial class DashboardUISystem : UISystemBase, IDashboardPresen
   void IDashboardPresentationSink.ShowInSlideshow(Screenshot screenshot) =>
     this.slideshowUISystem.ShowScreenshot(screenshot);
 
+  void IDashboardPresentationSink.SetDownloading(bool isDownloading) =>
+    this.isDownloadingBinding.Update(isDownloading);
+
+  #if DEBUG
+  /// <summary>
+  /// Debug/development method to download the screenshot the detail view holds, as its menu action
+  /// does.
+  /// </summary>
+  internal void DebugDownload() => this.DownloadScreenshot();
+  #endif
+
   /// <summary>
   /// Shows a confirmation dialog, resolving to whether the player chose its confirm action.
   /// </summary>
@@ -300,6 +351,17 @@ internal sealed partial class DashboardUISystem : UISystemBase, IDashboardPresen
   private async void DeleteScreenshot() {
     if (await this.service.Delete()) {
       Mod.UsageTracker.Track("dashboard_screenshot_deleted");
+    }
+  }
+
+  /// <summary>
+  /// Downloads the screenshot the detail view holds into the game's screenshots folder, where the
+  /// player's captures' local copies go, tracked once the file is written.
+  /// The service never throws, so neither does this trigger handler.
+  /// </summary>
+  private async void DownloadScreenshot() {
+    if (await this.service.Download(DashboardUISystem.DownloadDirectory)) {
+      Mod.UsageTracker.Track("dashboard_screenshot_downloaded");
     }
   }
 
