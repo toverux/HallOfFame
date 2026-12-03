@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { EventInputProvider } from 'cs2/input';
+import { EventInputProvider, FocusDisabled } from 'cs2/input';
 import {
   makeCreator,
   makeMod,
@@ -111,12 +111,16 @@ describe('ScreenshotDetailsWindow', () => {
 
     render(
       <EventInputProvider>
-        <ScreenshotDetailsWindow
-          screenshot={makeScreenshot({ description: 'A city.', capabilities: ['description'] })}
-          openTab='description'
-          from='menu'
-          onClose={noop}
-        />
+        {/* Holding the focus off it, as in the game: with no focus tree above it, a focus-bound
+            consumer would hear the action too. */}
+        <FocusDisabled>
+          <ScreenshotDetailsWindow
+            screenshot={makeScreenshot({ description: 'A city.', capabilities: ['description'] })}
+            openTab='description'
+            from='menu'
+            onClose={noop}
+          />
+        </FocusDisabled>
       </EventInputProvider>
     );
 
@@ -405,12 +409,16 @@ describe('ScreenshotDetailsWindow', () => {
 
     render(
       <EventInputProvider>
-        <ScreenshotDetailsWindow
-          screenshot={makeScreenshot({ description: 'A city.', capabilities: ['description'] })}
-          openTab='description'
-          from='menu'
-          onClose={onClose}
-        />
+        {/* Holding the focus off it, as in the game: with no focus tree above it, a focus-bound
+            consumer would hear the action too. */}
+        <FocusDisabled>
+          <ScreenshotDetailsWindow
+            screenshot={makeScreenshot({ description: 'A city.', capabilities: ['description'] })}
+            openTab='description'
+            from='menu'
+            onClose={onClose}
+          />
+        </FocusDisabled>
       </EventInputProvider>
     );
 
