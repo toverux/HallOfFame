@@ -1,5 +1,5 @@
 ---
-version: 2.0.0
+version: 2.2.0
 paths:
   - '**/*.cs'
 ---
@@ -30,7 +30,7 @@ When settings differ across projects, record them as a table with one row per pr
 - (C# 9) Prefer `is` and `is not` over `==` and `!=` where applicable.
 - (C# 11) Use `init` and `required` modifiers where they fit, not constructor parameters.
 - (C# 14) Use compiler-synthesized `field` keyword for backing fields, not manual declaration.
-- (C# 14) Declare extension methods and properties in `extension(Receiver) { ... }` blocks grouped by receiver type, not classic `this`-parameter extension methods.
+- (C# 14) Declare extension methods, properties, and (C# 15) indexers in `extension(Receiver) { ... }` blocks grouped by receiver type, not classic `this`-parameter extension methods.
 - Choose data structure type deliberately, from options language version offers:
   - `class` for reference-type objects with identity, mutable state, or inheritance; default choice.
   - `struct` for small, short-lived values allocated inline, avoid GC pressure.
@@ -40,6 +40,8 @@ When settings differ across projects, record them as a table with one row per pr
   - (C# 9) `record class` for immutable reference-type data compared by value, with `with`-expression copies (DTOs, domain models).
   - (C# 10) `record struct` for small value-type data compared by value, no heap allocation.
   - (C# 10) `readonly record struct` for same as fully immutable value — default small value object.
+  - (C# 15) `closed record class` base with one `sealed record` per case, for fixed set of variants defined together (states, commands, messages) — default for "one of N shapes".
+  - (C# 15) `union` for value that is one of several existing types with no common base, or types you can't edit (ex. `union Input(string, int)`).
 
 ## Types and members
 
@@ -53,7 +55,7 @@ When settings differ across projects, record them as a table with one row per pr
 
 ## Nullability, guards, and errors
 
-- With `Nullable` enabled, annotate reference type `?` only when genuinely nullable. Use `?.`, `??`, `??=` only over genuinely nullable values — never as defensive padding over values flow analysis already proves non-null.
+- With `Nullable` enabled, annotate reference type `?` only when genuinely nullable. Use `?.`, `??`, `??=` only over genuinely nullable values — never as defensive padding over values flow analysis already proves non-null. (C# 14) Assign through `?.` (`customer?.Order = order;`) over `if (customer is not null)` wrapper, under same genuinely-nullable condition.
 - Prove non-null through checks, pattern matching, early guards — not `!` null-forgiving operator. Use `!` only where non-nullness provable but inexpressible to compiler (ex. after `TryGetValue` guarded by its `bool`), with comment saying why.
 - Trust nullable annotations, don't validate arguments routinely. Validate only at trust boundaries (public API surface, deserialization, external input). Prefer framework throw-helpers over handwritten `if`/`throw`: (.NET 6) `ArgumentNullException.ThrowIfNull`, (.NET 7) `ArgumentException.ThrowIfNullOrEmpty`, (.NET 8) `ThrowIfNullOrWhiteSpace` and `ArgumentOutOfRangeException.ThrowIf*`.
 - Throw always-on exception for broken invariant — `InvalidOperationException`, or (.NET 7) `throw new UnreachableException()` for unreachable code — so violations surface in production too. Reserve `Debug.Assert` for expensive checks you're content to strip from release builds.
@@ -63,15 +65,16 @@ When settings differ across projects, record them as a table with one row per pr
 
 ## Collections and LINQ
 
-- (C# 12) Initialize collections with collection expressions and spreads (`[]`, `[a, b, c]`, `[.. first, .. second]`) in target-typed positions (fields, properties, returns, arguments), over `new[] { ... }`, `new List<T> { ... }`, and `.Concat(...).ToList()`. Materialize fluent chain with `.ToArray()` or `.ToList()` at tail. Reach for spread only when it reads better than chain.
+- (C# 12) Initialize collections with collection expressions and spreads (`[]`, `[a, b, c]`, `[.. first, .. second]`) in target-typed positions (fields, properties, returns, arguments), over `new[] { ... }`, `new List<T> { ... }`, and `.Concat(...).ToList()`. Materialize fluent chain with `.ToArray()` or `.ToList()` at tail. Reach for spread only when it reads better than chain. (C# 15) In same positions, pass comparer or capacity through leading `with(...)` element (`[with(StringComparer.OrdinalIgnoreCase), .. names]`, `[with(capacity: count)]`) over `new HashSet<T>(comparer) { ... }` or `new List<T>(capacity)`.
 - Write LINQ in method (fluent) syntax by default. Switch to query syntax only where it genuinely reads better (multiple joins, `let` bindings, complex group-by).
 - Use LINQ for declarative map/filter/reduce where it reads clearly. Use `foreach` when body has side effects (never side effect inside `Select` or `Where`), when early exit with accumulating state, or in measured hot path — drop to loop whenever it reads clearer.
 - At public boundaries, return narrowest read-only abstraction that fits (`IReadOnlyList<T>` / `IReadOnlyCollection<T>`, or `IEnumerable<T>` for lazy sequence) when collection is shared or aliased internal state a caller could mutate into side effect. A freshly produced collection the caller solely owns may be returned as a plain `List<T>` or array. Accept `IEnumerable<T>` on parameters unless you need count or random access.
 
 ## Control flow
 
-- (C# 8) Prefer `switch` expression over `switch` statement when branch yields value. Use pattern matching (type, property, and from C# 9 relational and logical `and`/`or`/`not`) to collapse conditional chains — as deep as it reads clearly, backing off to plainer forms when pattern turns cryptic. Let unmatched `switch` expression throw, or use `throw new UnreachableException()` in `default`, per invariant rule above.
+- (C# 8) Prefer `switch` expression over `switch` statement when branch yields value. Use pattern matching (type, property, and from C# 9 relational and logical `and`/`or`/`not`) to collapse conditional chains — as deep as it reads clearly, backing off to plainer forms when pattern turns cryptic. Let unmatched `switch` expression throw, or use `throw new UnreachableException()` in `default`, per invariant rule above. (C# 15) In `switch` expression over union or `closed` type, match every case and write no `_` discard arm instead, so new case raises warning.
 - Flatten nesting with guard clauses and early returns so happy path stays at left margin. Use ternary for simple one-line either/or selection. Nest or chain ternaries only when that genuinely reads better than alternatives.
+- (C# 15) Exit or skip outer loop with labeled `break`/`continue` (`continue outer;`) over flag variables or `goto`. When inner loop does job you can name, extract it into local function returning early instead.
 
 ## Strings
 
@@ -92,7 +95,7 @@ Defaults, not law: where surrounding code already follows a convention, match it
 
 - Use `var` everywhere language allows.
 - (C# 9) Use target-typed `new()` for fields and properties where type already on line. Use explicit `new Type()` in return and argument positions where type not on screen. For collection-typed members, use collection expression `[]` instead (see Collections and LINQ).
-- (C# 10) Declare namespaces file-scoped (`namespace Foo;`). Use block only for file needing more than one namespace.
+- (C# 10) Declare namespaces file-scoped (`namespace Foo;`). Use block only for file needing more than one namespace, or where `.editorconfig` asks for it.
 - Use expression-bodied members for any member that is single expression on one readable line. Keep block bodies for multi-statement members and for constructors and finalizers.
 - State every access modifier explicitly, including `private` members and `internal` types.
 - Qualify every instance member access with `this.` (fields, properties, methods, events) and every static member with declaring type name (`OrderService.MaxRetries` even inside `OrderService`). Bare member name never written.
