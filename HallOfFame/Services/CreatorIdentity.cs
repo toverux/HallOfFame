@@ -112,29 +112,39 @@ internal sealed class CreatorIdentity(
 
     var resolution = CreatorIdentity.ResolveCreatorId(store.CreatorID, paradoxAccountId);
 
-    // A valid existing ID is left untouched, with no save.
-    if (!resolution.Changed) {
-      return;
-    }
+    switch (resolution) {
+      // A valid existing ID is left untouched, with no save.
+      case CreatorIdResolution.Kept: return;
 
-    store.CreatorID = resolution.CreatorId;
-    store.IsParadoxAccountID = resolution.IsParadoxAccountId;
+      case CreatorIdResolution.ParadoxAccount(var paradoxId):
+        store.CreatorID = paradoxId;
+        store.IsParadoxAccountID = true;
 
-    if (resolution.IsParadoxAccountId) {
-      log.Info($"{nameof(CreatorIdentity)}: Acquired Paradox account ID {store.MaskedCreatorID}.");
-    }
-    else {
-      // The warning dialog is for users not logged in to Paradox (a clean null read), not for an
-      // unexpected read failure, which only logs the warning below.
-      if (resolution.NeedsParadoxWarning && readError is null) {
-        paradox.ShowNoParadoxConnectionWarning();
-      }
+        log.Info(
+          $"{nameof(CreatorIdentity)}: Acquired Paradox account ID {store.MaskedCreatorID}."
+        );
 
-      log.Warn(
-        readError ?? new Exception("User is not logged in to Paradox."),
-        $"{nameof(CreatorIdentity)}: Could not acquire Paradox account ID, using a " +
-        $"random ID as a fallback ({store.MaskedCreatorID})."
-      );
+        break;
+
+      case CreatorIdResolution.RandomFallback(var randomId):
+        store.CreatorID = randomId;
+        store.IsParadoxAccountID = false;
+
+        // The warning dialog is for users not logged in to Paradox (a clean null read), not for an
+        // unexpected read failure, which only logs the warning below.
+        if (readError is null) {
+          paradox.ShowNoParadoxConnectionWarning();
+        }
+
+        log.Warn(
+          readError ?? new Exception("User is not logged in to Paradox."),
+          $"{nameof(CreatorIdentity)}: Could not acquire Paradox account ID, using a " +
+          $"random ID as a fallback ({store.MaskedCreatorID})."
+        );
+
+        break;
+
+      default: throw new InvalidOperationException($"Unknown Creator ID resolution {resolution}.");
     }
 
     // Explicitly save the settings so they're written to disk asap.
@@ -160,30 +170,15 @@ internal sealed class CreatorIdentity(
   ) {
     // A valid existing ID is permanent: keep everything and let the bootstrap skip saving.
     if (Guid.TryParse(existingId, out _)) {
-      return new CreatorIdResolution(
-        existingId!,
-        IsParadoxAccountId: false,
-        NeedsParadoxWarning: false,
-        Changed: false
-      );
+      return new CreatorIdResolution.Kept();
     }
 
     if (paradoxAccountId is not null) {
-      return new CreatorIdResolution(
-        paradoxAccountId,
-        IsParadoxAccountId: true,
-        NeedsParadoxWarning: false,
-        Changed: true
-      );
+      return new CreatorIdResolution.ParadoxAccount(paradoxAccountId);
     }
 
     // No usable Paradox ID: generate a random one and let the bootstrap warn the user.
-    return new CreatorIdResolution(
-      Guid.NewGuid().ToString(),
-      IsParadoxAccountId: false,
-      NeedsParadoxWarning: true,
-      Changed: true
-    );
+    return new CreatorIdResolution.RandomFallback(Guid.NewGuid().ToString());
   }
 
   /// <summary>
@@ -415,25 +410,24 @@ internal enum CreatorSyncTrigger {
 
 /// <summary>
 /// Outcome of <see cref="CreatorIdentity.ResolveCreatorId"/>: which Creator ID to use and what the
-/// bootstrap should do with it.
+/// bootstrap does with it.
 /// </summary>
-/// <param name="CreatorId">
-/// The ID to use: the existing one (when unchanged), the Paradox account ID, or a freshly generated
-/// random one.
-/// </param>
-/// <param name="IsParadoxAccountId">
-/// Whether <paramref name="CreatorId"/> is the Paradox account ID rather than a random fallback.
-/// </param>
-/// <param name="NeedsParadoxWarning">
-/// Whether the random fallback was chosen, hinting the bootstrap may need to warn the user; the
-/// bootstrap still gates the actual dialog on whether the Paradox read returned a clean null.
-/// </param>
-/// <param name="Changed">
-/// Whether the ID changed; when false, the bootstrap keeps the existing state and skips saving.
-/// </param>
-internal readonly record struct CreatorIdResolution(
-  string CreatorId,
-  bool IsParadoxAccountId,
-  bool NeedsParadoxWarning,
-  bool Changed
-);
+internal closed record CreatorIdResolution {
+  /// <summary>
+  /// The existing ID is valid and stays, so the bootstrap keeps the existing state and skips
+  /// saving.
+  /// </summary>
+  internal sealed record Kept : CreatorIdResolution;
+
+  /// <summary>
+  /// The Paradox account ID becomes the Creator ID.
+  /// </summary>
+  internal sealed record ParadoxAccount(string CreatorId) : CreatorIdResolution;
+
+  /// <summary>
+  /// No Paradox account ID was available, so a freshly generated random ID becomes the Creator ID.
+  /// The bootstrap may warn the user, gating the dialog on whether the Paradox read returned a
+  /// clean null.
+  /// </summary>
+  internal sealed record RandomFallback(string CreatorId) : CreatorIdResolution;
+}

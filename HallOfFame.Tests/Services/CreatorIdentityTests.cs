@@ -21,28 +21,23 @@ public sealed class CreatorIdentityTests {
 
     var resolution = CreatorIdentity.ResolveCreatorId(existingId, "paradox-id");
 
-    Assert.False(resolution.Changed);
-    Assert.Equal(existingId, resolution.CreatorId);
+    Assert.IsType<CreatorIdResolution.Kept>(resolution);
   }
 
   [Fact]
   public void ResolveCreatorId_AdoptsParadoxId_WhenExistingIsNotAValidGuid() {
     var resolution = CreatorIdentity.ResolveCreatorId("not-a-guid", "paradox-id");
 
-    Assert.True(resolution.Changed);
-    Assert.Equal("paradox-id", resolution.CreatorId);
-    Assert.True(resolution.IsParadoxAccountId);
-    Assert.False(resolution.NeedsParadoxWarning);
+    Assert.Equal(new CreatorIdResolution.ParadoxAccount("paradox-id"), resolution);
   }
 
   [Fact]
   public void ResolveCreatorId_GeneratesRandomGuid_WhenNoParadoxId() {
     var resolution = CreatorIdentity.ResolveCreatorId(null, null);
 
-    Assert.True(resolution.Changed);
-    Assert.False(resolution.IsParadoxAccountId);
-    Assert.True(resolution.NeedsParadoxWarning);
-    Assert.True(Guid.TryParse(resolution.CreatorId, out _));
+    var fallback = Assert.IsType<CreatorIdResolution.RandomFallback>(resolution);
+
+    Assert.True(Guid.TryParse(fallback.CreatorId, out _));
   }
 
   [Fact]
