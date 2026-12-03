@@ -1,6 +1,5 @@
 import type { UISound } from 'cs2/ui';
 import type { DOMAttributes } from 'react';
-import { iconsole } from '../iconsole';
 import * as bindings from './bindings';
 
 /**
@@ -23,16 +22,4 @@ export function snappyOnSelect(
       bindings.playSound(sound ?? 'select-item');
     }
   } satisfies DOMAttributes<Element>;
-}
-
-/**
- * Shows an error dialog, logs the error in the mod's C# logs instead of just in UI logs, and
- * reports it while the player allows usage statistics.
- */
-export function logError(error: unknown, fatal = false): void {
-  iconsole.error(error);
-
-  const errorString = error instanceof Error ? error.stack : String(error);
-
-  bindings.logJavaScriptError(fatal, errorString);
 }

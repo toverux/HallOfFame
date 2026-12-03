@@ -3,7 +3,7 @@
     "oxfmt.config.ts",
     "oxlint.config.ts",
     "scripts/**/*",
-    "HallOfFame/UI/build.ts",
+    "HallOfFame/UI/*.ts",
     "HallOfFame/UI/src/**/*",
     "HallOfFame/UI/cs2-types"
   ],

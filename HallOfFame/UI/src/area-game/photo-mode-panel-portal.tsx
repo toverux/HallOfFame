@@ -1,5 +1,6 @@
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ModErrorBoundary } from '../components/mod-error-boundary';
 import { getClassesModule, logError, selector } from '../utils';
 import { TakeHofPictureButton } from './take-hof-picture-button';
 
@@ -56,10 +57,17 @@ export function PhotoModePanelPortal({ children }: Props): ReactElement {
     });
   }, []);
 
+  // The button in a boundary of its own, which reports any of its crashes: the panel's guard
+  // reports only one naming the bundle, the game's own panel rendering under it.
   return (
     <>
       {portalInfo &&
-        createPortal(<TakeHofPictureButton html={portalInfo.htmlTemplate} />, portalInfo.target)}
+        createPortal(
+          <ModErrorBoundary>
+            <TakeHofPictureButton html={portalInfo.htmlTemplate} />
+          </ModErrorBoundary>,
+          portalInfo.target
+        )}
       {children}
     </>
   );

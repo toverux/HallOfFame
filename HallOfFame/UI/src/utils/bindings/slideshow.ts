@@ -106,6 +106,13 @@ const useSingletonMenuState = createSingletonHook<SettableMenuState>({
   isReadyForNextImage: true
 });
 
+/**
+ * Whether the slideshow's UI crashed this session, which turns the main menu back to vanilla until
+ * the UI reloads, rather than let the slideshow crash and report again in a loop.
+ * UI-local: C# goes on believing the slideshow enabled.
+ */
+const useSingletonSlideshowCrash = createSingletonHook(false);
+
 export function useHofMenuState(): [
   ReadonlyMenuState & SettableMenuState,
   Dispatch<SetStateAction<SettableMenuState>>
@@ -113,7 +120,7 @@ export function useHofMenuState(): [
   const settings = useModSettings();
   const [settableMenuState, setMenuState] = useSingletonMenuState();
 
-  const enableMainMenuSlideshow = useValue(enableMainMenuSlideshow$());
+  const isSlideshowEnabled = useIsSlideshowEnabled();
   const hasPreviousScreenshot = useValue(previousNeighbor$()) != null;
   const screenshot = useValue(screenshot$());
   const loadError = useValue(loadError$());
@@ -121,7 +128,7 @@ export function useHofMenuState(): [
 
   const menuState: ReadonlyMenuState & SettableMenuState = {
     ...settableMenuState,
-    isSlideshowEnabled: enableMainMenuSlideshow,
+    isSlideshowEnabled,
     hasPreviousScreenshot,
     imageUri: deriveImageUri(screenshot, settings),
     screenshot,
@@ -148,7 +155,25 @@ export function useScreenshot(): Screenshot | null {
  * those components on unrelated updates.
  */
 export function useIsSlideshowEnabled(): boolean {
-  return useValue(enableMainMenuSlideshow$());
+  const isEnabled = useValue(enableMainMenuSlideshow$());
+  const [hasCrashed] = useSingletonSlideshowCrash();
+
+  return isEnabled && !hasCrashed;
+}
+
+/**
+ * Turns the slideshow off for the session after its UI crashed, see {@link useIsSlideshowEnabled}.
+ */
+export function turnOffSlideshowAfterCrash(): void {
+  useSingletonSlideshowCrash.set(true);
+}
+
+/**
+ * Turns the slideshow back on after {@link turnOffSlideshowAfterCrash}, for tests: the flag lasts
+ * the session otherwise.
+ */
+export function resetSlideshowCrash(): void {
+  useSingletonSlideshowCrash.set(false);
 }
 
 /**

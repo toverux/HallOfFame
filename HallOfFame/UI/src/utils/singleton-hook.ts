@@ -3,6 +3,8 @@ import { type Dispatch, type SetStateAction, useSyncExternalStore } from 'react'
 /**
  * A function to make a shareable useState-like hook that shares its value and updates with all
  * components using the same instance.
+ * The hook carries the setter as `set` too, for code outside a component, such as a class's
+ * lifecycle method.
  *
  * @example
  *   const useSingletonState = createSingletonHook(0);
@@ -11,9 +13,12 @@ import { type Dispatch, type SetStateAction, useSyncExternalStore } from 'react'
  *     const [value, setValue] = useSingletonState();
  *   }
  */
-export function createSingletonHook<T>(
-  initialValue: T
-): () => readonly [T, Dispatch<SetStateAction<T>>] {
+export function createSingletonHook<T>(initialValue: T): (() => readonly [
+  T,
+  Dispatch<SetStateAction<T>>
+]) & {
+  readonly set: Dispatch<SetStateAction<T>>;
+} {
   let sharedValue: T = initialValue;
 
   const listeners = new Set<() => void>();
@@ -47,7 +52,9 @@ export function createSingletonHook<T>(
 
   // React reads the store again once subscribed, so a component mounting in the same commit as an
   // update still gets it.
-  return function useSingleton(): readonly [T, Dispatch<SetStateAction<T>>] {
+  function useSingleton(): readonly [T, Dispatch<SetStateAction<T>>] {
     return [useSyncExternalStore(subscribe, getSnapshot), setSharedValue] as const;
-  };
+  }
+
+  return Object.assign(useSingleton, { set: setSharedValue });
 }

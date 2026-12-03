@@ -48,6 +48,9 @@ const globals = globalThis as unknown as Dict;
 // `${group}.${name}` -> value, for ValueBindings.
 const valueBindings = new Map<string, unknown>();
 
+// `${group}.${name}` -> the default the mod's `bindValue` gave it, for ValueBindings.
+const valueBindingDefaults = new Map<string, unknown>();
+
 // `${group}.${name}` -> (stringified key -> value), for MapEntry bindings.
 const mapBindings = new Map<string, Map<string, unknown>>();
 
@@ -131,8 +134,17 @@ export function getTriggers(): readonly RecordedTrigger[] {
 /**
  * Clears all configured bindings, translations, and recorded triggers.
  * Call in an `afterEach` with `cleanup`.
+ * A configured binding goes back to its default, for one still subscribed: the game's `useValue`
+ * subscribes as it renders, so a render React discards on an error leaves a subscription that
+ * nothing disposes, and the binding would keep the test's value for the tests after it.
  */
 export function resetBindings(): void {
+  for (const base of valueBindings.keys()) {
+    if (valueBindingDefaults.has(base)) {
+      emitEvent(`${base}.update`, valueBindingDefaults.get(base));
+    }
+  }
+
   valueBindings.clear();
   mapBindings.clear();
   translations.clear();
@@ -260,8 +272,30 @@ function aliasGameModules(): void {
       throw new Error(`Bundle did not export "${specifier}"`);
     }
 
-    void mock.module(specifier, () => ({ ...(exported as Dict), default: exported }));
+    const module = specifier == 'cs2/api' ? withRecordedDefaults(exported as Dict) : exported;
+
+    void mock.module(specifier, () => ({ ...(module as Dict), default: module }));
   }
+}
+
+/**
+ * Wraps `cs2/api` so that its `bindValue` records each binding's default, which
+ * {@link resetBindings} puts back.
+ */
+function withRecordedDefaults(api: Dict): Dict {
+  const bindValue = api.bindValue as (group: string, name: string, fallback?: unknown) => unknown;
+
+  return {
+    ...api,
+    bindValue: (group: string, name: string, fallback?: unknown): unknown => {
+      // A default-less binding stays so, its throw being the "configure me" signal.
+      if (fallback !== undefined) {
+        valueBindingDefaults.set(`${group}.${name}`, fallback);
+      }
+
+      return bindValue(group, name, fallback);
+    }
+  };
 }
 
 /**

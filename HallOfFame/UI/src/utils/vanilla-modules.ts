@@ -1,5 +1,5 @@
 import { getModule } from 'cs2/modding';
-import { logError } from './ui-helpers';
+import { logError } from './error-reporting';
 
 /**
  * @see getClassesModule
@@ -39,17 +39,29 @@ export function getClassesModule<const TClassNames extends readonly string[]>(
     reportOnce(module, `Could not find module "${module}".`);
   }
 
-  for (const className of classNames) {
-    if (!(className in classes)) {
-      classes[className] = `${className}_missing`;
+  const missingClassNames = classNames.filter(className => !(className in classes));
 
-      if (reportMissingClasses) {
-        reportOnce(
-          `${module}#${className}`,
-          `Could not find class "${className}" in module "${module}".`
-        );
-      }
+  for (const className of missingClassNames) {
+    classes[className] = `${className}_missing`;
+  }
+
+  // One report for all of them, as their errors would share their frames and the dedupe of logError
+  // would keep the first alone.
+  const unreportedClassNames = missingClassNames.filter(
+    className => !ignoreResolveErrorsFor.has(`${module}#${className}`)
+  );
+
+  if (reportMissingClasses && unreportedClassNames.length > 0) {
+    for (const className of unreportedClassNames) {
+      ignoreResolveErrorsFor.add(`${module}#${className}`);
     }
+
+    logError(
+      new Error(
+        `Could not find classes ${unreportedClassNames.map(name => `"${name}"`).join(', ')} ` +
+          `in module "${module}".`
+      )
+    );
   }
 
   return classes;

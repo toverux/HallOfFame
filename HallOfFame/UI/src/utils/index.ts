@@ -1,5 +1,6 @@
 export * from './display-helpers';
 export * from './draggable-hook';
+export * from './error-reporting';
 export * from './icon-tint';
 export * from './mod-thumbnail';
 export * from './preload-image';

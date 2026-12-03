@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ModErrorBoundary } from '../components/mod-error-boundary';
 import { getClassesModule, logError, selector } from '../utils';
 import * as bindings from '../utils/bindings';
 import { MenuControls } from './menu-controls';
@@ -98,10 +99,18 @@ export function MasterScreenPortal({ children }: Props): ReactNode {
     }
   }, [isMenuVisible]);
 
+  // The controls in a boundary of their own, which reports any of their crashes: the master
+  // screen's guard reports only one naming the bundle, the game's own screen rendering under it.
   return (
     <>
       {children}
-      {portalTargetEl && createPortal(<MenuControls />, portalTargetEl)}
+      {portalTargetEl &&
+        createPortal(
+          <ModErrorBoundary onCrash={bindings.turnOffSlideshowAfterCrash}>
+            <MenuControls />
+          </ModErrorBoundary>,
+          portalTargetEl
+        )}
     </>
   );
 }

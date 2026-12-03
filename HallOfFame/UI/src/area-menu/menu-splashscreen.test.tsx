@@ -2,12 +2,12 @@
 
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { ModuleRegistry, ModuleRegistryExtend } from 'cs2/modding';
 import type { ReactElement } from 'react';
 import type { Screenshot } from '../common';
 import { iconsole } from '../iconsole';
 import { createFakePreloader, makeScreenshot, makeSettings } from '../testing/fixtures';
 import { getTriggers, resetBindings, setBinding } from '../testing/game-setup';
+import { captureExtension } from '../testing/registry';
 import { getClassesModule } from '../utils';
 import * as bindings from '../utils/bindings';
 import { register } from './index';
@@ -250,7 +250,7 @@ describe(`slideshow mount report`, () => {
 
 describe(`menu backdrop gating (area-menu/index)`, () => {
   it(`hides the Vanilla backdrop when the slideshow is enabled`, () => {
-    const MenuUIBackdrops = captureExtension('MenuUIBackdrops')(VanillaBackdrops);
+    const MenuUIBackdrops = captureExtension(register, 'MenuUIBackdrops')(VanillaBackdrops);
 
     setBinding(SLIDESHOW, 'enableMainMenuSlideshow', true);
     render(<MenuUIBackdrops />);
@@ -259,7 +259,7 @@ describe(`menu backdrop gating (area-menu/index)`, () => {
   });
 
   it(`renders the Vanilla backdrop when the slideshow is disabled`, () => {
-    const MenuUIBackdrops = captureExtension('MenuUIBackdrops')(VanillaBackdrops);
+    const MenuUIBackdrops = captureExtension(register, 'MenuUIBackdrops')(VanillaBackdrops);
 
     setBinding(SLIDESHOW, 'enableMainMenuSlideshow', false);
     render(<MenuUIBackdrops />);
@@ -268,7 +268,7 @@ describe(`menu backdrop gating (area-menu/index)`, () => {
   });
 
   it(`mounts the splashscreen alongside the menu only when the slideshow is enabled`, () => {
-    const MenuUI = captureExtension('MenuUI')(VanillaMenu);
+    const MenuUI = captureExtension(register, 'MenuUI')(VanillaMenu);
 
     setBinding(SLIDESHOW, 'enableMainMenuSlideshow', true);
     const { container: enabled } = render(<MenuUI />);
@@ -347,31 +347,6 @@ function plantVanillaBackdrop(url: string): void {
   element.style.backgroundImage = `url(${url})`;
 
   document.body.append(element);
-}
-
-/**
- * Runs the mod's `register` against a fake registry and returns the named extension's enhancer.
- */
-function captureExtension(exportName: string): ModuleRegistryExtend {
-  const extensions = new Map<string, ModuleRegistryExtend>();
-
-  const fakeRegistry = {
-    extend(_modulePath: string, name: string, extendCb?: ModuleRegistryExtend): void {
-      if (extendCb) {
-        extensions.set(name, extendCb);
-      }
-    }
-  };
-
-  register(fakeRegistry as unknown as ModuleRegistry);
-
-  const enhancer = extensions.get(exportName);
-
-  if (!enhancer) {
-    throw new Error(`No extension registered for "${exportName}".`);
-  }
-
-  return enhancer;
 }
 
 function VanillaBackdrops(): ReactElement {
