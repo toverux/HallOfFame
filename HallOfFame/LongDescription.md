@@ -129,6 +129,7 @@ Donations are very welcome and will help keep the service running.
   GeraspteGatenKaas (Dutch),
   karmel68 (Polish),
   krugl1y (Russian),
+  Nullpinter (Chinese Simplified),
   Pectus Solentis (Korean),
   redlabracer (German),
   RilkeXS (Chinese Simplified),
