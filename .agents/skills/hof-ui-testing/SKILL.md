@@ -43,6 +43,7 @@ Drive the component through the mock engine exported by [`testing/game-setup.ts`
 - `getUsageEvents()`, from `testing/usage-events.ts`, returns the `[name, properties]` of each `trackUsage` call since the last reset, for asserting usage events.
 - `emitEvent(name, ...args)` sends the UI an event the game would, calling every handler the bundle registered for it.
   An event binding listens on its name suffixed with `.update`: an input action is `emitEvent('input.onActionPerformed.update', { action: 'Back', value: null })`, delivered only to consumers inside an `EventInputProvider` from `cs2/input`, which reads the `input.actionNames` binding.
+- A focus-bound consumer, a vanilla control's own included, hears its actions here even with nothing focused: with no focus tree above it, every child answers as focused. A test of what an action reaches while a component holds no focus renders it inside `FocusDisabled` from `cs2/input`, or it stays green with an always-active consumer made focus-bound.
 - `resetBindings()` clears configured bindings, translations and recorded triggers; call it in `afterEach` alongside `@testing-library/react`'s `cleanup()`.
 - A tooltip renders here: its balloon portals into `document.body`, so a test finds its content by text. The balloon leaves through an exit transition, so assert it hidden inside `waitFor`, as [`tooltip.test.tsx`](../../../HallOfFame/UI/src/components/tooltip.test.tsx) does. A `wheel` holds every tooltip closed until a `mousemove`: end a test that dispatches one on a move.
 - A CSS module class is invisible too: a `*.module.scss` import resolves to the file's path, so every `styles.*` reads `undefined`. Assert on roles, text and vanilla classes, or expose a state the test checks as a `data-*` attribute.
@@ -57,6 +58,7 @@ Check live what a component test cannot show (layout, tooltips, transitions, nat
 - Patch a field of the slideshow's screenshot: `engine.trigger('hallOfFame.slideshow.screenshot.patch', ['description'], 'A **city**.')`.
 - Set any value binding: `engine.trigger('<group>.<name>.update', value)`, e.g. `hallOfFame.slideshow.loadError`.
 - Send an input action `game_key` cannot reach, such as Back: `window['cs2/input'].onInputActionPerformed$.onUpdate({ action: 'Back', value: null })`.
+- Drive a gamepad path with no pad: `engine.trigger('input.controlScheme.update', 1)` switches to the gamepad scheme (`0` restores keyboard and mouse), actions go through `onInputActionPerformed$` as above (`Move Vertical`, `Select`), and the focused element carries the class token `focused`.
 - Reach a mod element by its stable class: `[class*="hof-<block>-<element>_"]`.
 
 A fake lasts until the game updates that binding or the UI reloads.
