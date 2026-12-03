@@ -1,7 +1,7 @@
 import classNames from 'classnames';
 import { LocalizedNumber, LocalizedString } from 'cs2/l10n';
 import { Button, Icon, Scrollable } from 'cs2/ui';
-import { type ReactElement, type ReactNode, useState } from 'react';
+import { type ReactElement, type ReactNode, useCallback, useState } from 'react';
 import type { CreatorStats, DashboardScreenshot, Screenshot } from '../../common';
 import apertureSharpSolidSrc from '../../icons/fontawesome/aperture-sharp-solid.svg';
 import hourglassLightSrc from '../../icons/fontawesome/hourglass-light.svg';
@@ -10,6 +10,8 @@ import populationSrc from '../../icons/paradox/population.svg';
 import trophySrc from '../../icons/paradox/trophy.svg';
 import { formatBigNumber, isPristineWilderness, useImageLoaded, useTranslate } from '../../utils';
 import * as bindings from '../../utils/bindings';
+import { FullscreenImage } from '../fullscreen-image';
+import { MaximizeButton } from '../maximize-button';
 import { selectScreenshotDetails } from '../screenshot-details/screenshot-details';
 import {
   type DetailsTabId,
@@ -69,7 +71,7 @@ export function DashboardDetail({
           <div className={styles.print}>
             <DetailImage
               thumbnailUrl={screenshot.imageUrlThumbnail}
-              fullUrl={full?.imageUrlFHD ?? null}
+              full={full}
               isReported={screenshot.isReported}
             />
 
@@ -123,32 +125,61 @@ export function DashboardDetail({
 /**
  * The thumbnail the grid already loaded, scaled up at once,
  * under the full-size image, which fades in over it once loaded.
+ * Its maximize button, or a click on it, shows it full screen at the resolution the player picked
+ * for the mod's images, once the full screenshot has brought its URLs.
  */
 function DetailImage({
   thumbnailUrl,
-  fullUrl,
+  full,
   isReported
 }: Readonly<{
   thumbnailUrl: string;
-  fullUrl: string | null;
+  full: Screenshot | undefined;
   isReported: boolean;
 }>): ReactElement {
-  const isFullLoaded = useImageLoaded(fullUrl);
+  const fhdUrl = full?.imageUrlFHD ?? null;
+
+  const isFullLoaded = useImageLoaded(fhdUrl);
+
+  const fullscreenUrl = bindings.deriveImageUri(full ?? null, bindings.useModSettings());
+
+  const [isMaximized, setIsMaximized] = useState(false);
+
+  const maximize = useCallback(() => {
+    setIsMaximized(true);
+  }, []);
+
+  const unmaximize = useCallback(() => {
+    setIsMaximized(false);
+  }, []);
 
   return (
     <div className={styles.image}>
       <div className={styles.imageLayer} style={{ backgroundImage: `url(${thumbnailUrl})` }} />
 
-      {fullUrl != null && (
+      {fhdUrl != null && (
         <div
           className={classNames(styles.imageLayer, styles.imageFull, {
             [styles.imageFullLoaded]: isFullLoaded
           })}
-          style={{ backgroundImage: `url(${fullUrl})` }}
+          style={{ backgroundImage: `url(${fhdUrl})` }}
+          // A mouse shortcut to the maximize button, on the layer that mounts once it is enabled.
+          onClick={maximize}
         />
       )}
 
       {isReported && <CardUnderReviewBadge />}
+
+      <MaximizeButton isDisabled={fullscreenUrl == null} onSelect={maximize} />
+
+      {isMaximized && fullscreenUrl != null && (
+        <FullscreenImage
+          src={fullscreenUrl}
+          // The sharpest image already decoded at the same framing.
+          placeholderSrc={fhdUrl != null && isFullLoaded ? fhdUrl : thumbnailUrl}
+          onClose={unmaximize}
+        />
+      )}
     </div>
   );
 }

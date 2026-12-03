@@ -1,5 +1,4 @@
 import classNames from 'classnames';
-import { Button } from 'cs2/ui';
 import {
   type CSSProperties,
   memo,
@@ -11,9 +10,9 @@ import {
   useState
 } from 'react';
 import { FullscreenImage } from '../../components/fullscreen-image';
+import { MaximizeButton } from '../../components/maximize-button';
 import { PreloadImages } from '../../components/preload-images';
 import { Tooltip } from '../../components/tooltip';
-import expandSolidSrc from '../../icons/fontawesome/expand-solid.svg';
 import { getClassesModule, useTranslate } from '../../utils';
 import type * as bindings from '../../utils/bindings';
 import { TooltipLayout } from '../../vanilla-modules/game-ui/common/tooltip/description-tooltip/description-tooltip';
@@ -66,8 +65,7 @@ export const ScreenshotUploadPanelImage = memo(
         <PreviewImage
           key={screenshotSnapshot.previewImageUri}
           uri={screenshotSnapshot.previewImageUri}
-          // On the preview, not on this whole block: React bubbles a click through the portal along
-          // the component tree, so the click closing the maximized image would reopen it here.
+          // A mouse shortcut to the maximize button, enabled with it.
           {...(screenshotSnapshot.isImageReady && { onClick: maximize })}
         />
 
@@ -95,20 +93,12 @@ export const ScreenshotUploadPanelImage = memo(
           </Tooltip>
         )}
 
-        <Tooltip tooltip={translate('HallOfFame.UI.Game.ScreenshotUploadPanel.MAXIMIZE_TOOLTIP')}>
-          <Button
-            variant='round'
-            src={expandSolidSrc}
-            tinted={true}
-            // The full image still encodes when the panel opens on the preview.
-            disabled={!screenshotSnapshot.isImageReady}
-            selectSound='open-panel'
-            onSelect={maximize}
-            className={classNames(styles.imageMagnifyButton, {
-              [styles.imageHidden]: uploadProgress != null
-            })}
-          />
-        </Tooltip>
+        <MaximizeButton
+          // The full image still encodes when the panel opens on the preview.
+          isDisabled={!screenshotSnapshot.isImageReady}
+          onSelect={maximize}
+          className={classNames({ [styles.imageHidden]: uploadProgress != null })}
+        />
 
         {/* Loaded while the creator reads the panel, so a maximize shows it whole at once. */}
         <PreloadImages

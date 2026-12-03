@@ -1,8 +1,15 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { EventInputProvider } from 'cs2/input';
 import type { CreatorStats, DashboardScreenshot } from '../../common';
-import { makeScreenshot, noop, photoModeCatalog } from '../../testing/fixtures';
+import {
+  makeScreenshot,
+  makeSettings,
+  nextFrame,
+  noop,
+  photoModeCatalog
+} from '../../testing/fixtures';
 import {
   emitEvent,
   getTriggers,
@@ -513,6 +520,87 @@ describe('CreatorDashboard', () => {
     expect(detail.querySelector('[data-dashboard-state]')).toBeNull();
   });
 
+  it.each(['fhd', '4k'] as const)(
+    `shows the image full screen in the resolution picked, %s, once the full screenshot is loaded`,
+    resolution => {
+      setBinding(
+        'hallOfFame.common',
+        'settings',
+        makeSettings({ screenshotResolution: resolution })
+      );
+      setLoaded([makeScreenshot({ id: 'a' })]);
+      setDetail({ status: 'loading', screenshotId: 'a' });
+
+      render(<CreatorDashboard />);
+
+      // The large images' URLs come with the full screenshot.
+      expect(maximizeButton().disabled).toBe(true);
+
+      act(() => {
+        setLoadedDetail();
+      });
+
+      fireEvent.click(maximizeButton());
+
+      const html = fullscreenImage()?.innerHTML;
+
+      expect(html).toContain(`${resolution}.png`);
+      // The 4K image, several times the size, only for a player who picked it.
+      expect(html?.includes('4k.png')).toBe(resolution == '4k');
+    }
+  );
+
+  it(`shows the image full screen on a click on it, the click closing it leaving the detail open`, async () => {
+    setLoaded([makeScreenshot({ id: 'a' })]);
+    setLoadedDetail();
+
+    render(<CreatorDashboard />);
+
+    const user = userEvent.setup();
+
+    await user.click(query('[data-dashboard-detail] [style*="fhd.png"]'));
+
+    await user.click(getFullscreenImage());
+
+    expect(fullscreenImage()).toBeNull();
+    expect(triggersOf('closeDetail')).toHaveLength(0);
+    expect(closeTriggers()).toBe(0);
+  });
+
+  it(`closes the full-screen image alone on Back, the next Back going back to the grid`, async () => {
+    setBinding('input', 'actionNames', ['Back']);
+    setLoaded([makeScreenshot({ id: 'a' })]);
+    setLoadedDetail();
+
+    render(
+      <EventInputProvider>
+        <CreatorDashboard />
+      </EventInputProvider>
+    );
+
+    fireEvent.click(maximizeButton());
+
+    // The input stack takes in the image's consumer on the next frame, above the dashboard's.
+    // Back is sent once, as resending it until it lands would hide a first Back the detail took.
+    await nextFrame();
+
+    act(() => {
+      emitEvent('input.onActionPerformed.update', { action: 'Back', value: null });
+    });
+
+    expect(fullscreenImage()).toBeNull();
+    expect(triggersOf('closeDetail')).toHaveLength(0);
+
+    // The image's consumer leaves the stack on the next frame, so Back is resent until it lands.
+    await waitFor(() => {
+      emitEvent('input.onActionPerformed.update', { action: 'Back', value: null });
+
+      expect(triggersOf('closeDetail').length).toBeGreaterThan(0);
+    });
+
+    expect(closeTriggers()).toBe(0);
+  });
+
   it(`captions the image with the city's facts once the full screenshot is loaded`, () => {
     setTranslations({
       'HallOfFame.UI.Dashboard.DETAIL_FACT[Playset]': '{MODS_COUNT} mods',
@@ -776,6 +864,17 @@ function setDetail(detail: DashboardDetailState): void {
   setBinding(GROUP, 'detail', detail);
 }
 
+// The detail of screenshot `a`, its full screenshot loaded.
+function setLoadedDetail(): void {
+  setDetail({
+    status: 'loaded',
+    isSaving: false,
+    isDeleting: false,
+    screenshotId: 'a',
+    screenshot: makeScreenshot({ id: 'a' })
+  });
+}
+
 function setLoaded(
   screenshots: readonly DashboardScreenshot[],
   loadedStats: CreatorStats = stats
@@ -821,6 +920,39 @@ function selectedTab(): string | null | undefined {
 
 function sortToggle(): Element {
   return query('[data-sort]');
+}
+
+// The detail's first button, its image's maximize button.
+function maximizeButton(): HTMLButtonElement {
+  const button = document.querySelector<HTMLButtonElement>('[data-dashboard-detail] button');
+
+  if (button == null) {
+    throw new Error(`The detail has no maximize button.`);
+  }
+
+  return button;
+}
+
+/**
+ * The full-screen view, found by the large image it draws outside the detail, where its portal puts
+ * it: only the detail and the view draw one.
+ */
+function fullscreenImage(): Element | null {
+  const layer = [...document.querySelectorAll('[style*="fhd.png"], [style*="4k.png"]')].find(
+    element => element.closest('[data-dashboard-detail]') == null
+  );
+
+  return layer?.parentElement ?? null;
+}
+
+function getFullscreenImage(): Element {
+  const view = fullscreenImage();
+
+  if (view == null) {
+    throw new Error(`No image is full screen.`);
+  }
+
+  return view;
 }
 
 function query(selector: string): Element {

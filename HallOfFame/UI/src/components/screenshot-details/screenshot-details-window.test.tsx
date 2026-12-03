@@ -8,6 +8,7 @@ import {
   makeScreenshot,
   makeSettings,
   makeSkyveVerdict,
+  nextFrame,
   noop,
   photoModeCatalog
 } from '../../testing/fixtures';
@@ -27,15 +28,6 @@ afterEach(() => {
   cleanup();
   resetBindings();
 });
-
-function nextFrame(): Promise<void> {
-  // oxlint-disable-next-line promise/avoid-new - requestAnimationFrame only takes a callback
-  return new Promise(resolve => {
-    requestAnimationFrame(() => {
-      resolve();
-    });
-  });
-}
 
 describe('ScreenshotDetailsWindow', () => {
   it(`renders the description's bold, leading heading, and explicit line breaks`, () => {

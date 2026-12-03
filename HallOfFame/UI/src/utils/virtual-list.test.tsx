@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { act, cleanup, render } from '@testing-library/react';
 import { Scrollable } from 'cs2/ui';
 import type { ReactElement } from 'react';
+import { nextFrame } from '../testing/fixtures';
 import { resetBindings } from '../testing/game-setup';
 import { useUniformVirtualList } from './virtual-list';
 
@@ -41,13 +42,4 @@ function List(): ReactElement {
       {list}
     </Scrollable>
   );
-}
-
-function nextFrame(): Promise<void> {
-  // oxlint-disable-next-line promise/avoid-new - requestAnimationFrame only takes a callback
-  return new Promise(resolve => {
-    requestAnimationFrame(() => {
-      resolve();
-    });
-  });
 }
