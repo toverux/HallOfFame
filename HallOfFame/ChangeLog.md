@@ -1,4 +1,9 @@
-- The enlarged image in the upload panel now has a close button showing your Back key, and also closes with Escape or a click anywhere. You can also open it by clicking the preview.
-- When "Send usage statistics and error reports" is on (previously "Send usage statistics"), the mod's unexpected errors are now sent to me with technical context, so I can fix them without waiting for a bug report. Your user folder name is removed from the reports, which are kept for 30 days. Turn the option off to send nothing.
-- The slideshow controls tour is no longer skipped for good if you leave the main menu before it appears.
-- The key that opens the screenshot details window is now I instead of D, as the game's camera took D at the main menu and the key did nothing there.
+- Official compatibility with game v1.7.
+- Creator Dashboard: view your screenshot full screen, with the maximize button or by clicking the image.
+- Creator Dashboard: a new "Download image" action saves your screenshot's full-size 4K image into the game's screenshots folder.
+- A successful upload is now celebrated with a burst of confetti (because why not).
+- The key to open a screenshot's details in the slideshow is now I instead of D (the game keeps D for its camera at the main menu).
+- The slideshow controls no longer miss a key tapped very quickly, an old frustrating issue.
+- Yet again, improved error handling, making Hall of Fame the most error- and game update-resilient mod of the platform (totally gloating).
+- Improved and corrected translations in every language.
+- Other smaller fixes and improvements for edge cases.
