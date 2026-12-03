@@ -122,4 +122,4 @@ git fetch --tags
 
 Report the release URL it prints.
 
-Publishing to Paradox Mods stays the user's move: `mise publish` builds Release and uploads the new version, and needs the game closed. Close by telling them that is what is left.
+Publishing to Paradox Mods stays the user's move: `mise publish` builds Release, uploads the new version, then uploads the UI source map to Sentry, and needs the game closed and `SENTRY_AUTH_TOKEN` set. Should the source-map upload fail after the publish, `mise publish:sourcemaps` retries it, before any other build. Close by telling them that is what is left.

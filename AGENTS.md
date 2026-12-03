@@ -73,7 +73,8 @@ TypeScript, one root `tsconfig.json` covering `HallOfFame/UI` and `scripts`:
 - `mise icons:fontawesome <style> <icon>`: Download a Font Awesome icon, Free or Pro (ex. `duotone-light aperture`), into `HallOfFame/UI/src/icons/fontawesome` as `<icon>-<style>.svg`. List a Pro icon in that folder's `NOTICE`.
 - `mise images:optimize`: Shrink the Paradox Mods images in `HallOfFame/Properties`, previews quantized by pngquant, everything recompressed by oxipng. Rerunning changes no pixel.
 - `mise publish:page`: Push `PublishConfiguration.xml` to the Paradox Mods page (description, tags, thumbnail, screenshots) without shipping a version; runs `images:optimize` first.
-- `mise publish`: Build in Release and publish a new version on Paradox Mods.
+- `mise publish`: Build in Release, publish a new version on Paradox Mods, then upload the UI source map to Sentry (needs `SENTRY_AUTH_TOKEN`).
+- `mise publish:sourcemaps`: Retry that upload alone. It uploads the last build's map, so run it before any other build.
 - `dotnet build HallOfFame/HallOfFame.csproj -c Release -p:SkipBuildUI=true -p:SkipModPostProcess=true`: Release build check, after adding `#if DEBUG` code (`mise build` is Debug).
 - `mise dev:deps-upgrade`: Upgrade the tools and packages interactively; record a package left behind in `docs/agents/dependency-updates.md`.
 

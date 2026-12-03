@@ -32,6 +32,13 @@ A declined adoption stays out until its reason no longer holds, and a docs pass 
 - **Blocked until**: a stable bun release ships `bun lint`. Then it replaces `check:oxlint`, `check:agents:oxlint`, `fix:oxlint` and the lefthook job, as `bun fmt` replaced oxfmt.
 - **Date**: 2026-11-05
 
+## bun: identifier minification
+
+- **Skipped**: `identifiers: true` in the `minify` of `HallOfFame/UI/build.ts`, which minifies whitespace and syntax only.
+- **Reason**: Two Bun bugs, still in 1.4.5, leave a renamed function with no way back to its name: source maps keep `names` empty ([oven-sh/bun#49959](https://github.com/oven-sh/bun/issues/49959)), so Sentry cannot restore it, and `keepNames` does nothing ([oven-sh/bun#49745](https://github.com/oven-sh/bun/issues/49745), [#12304](https://github.com/oven-sh/bun/issues/12304)), so `.name` and stack frames show the minified one.
+- **Blocked until**: a bun release fixes either. With `names` filled, `identifiers: true` returns and Sentry restores names from the map; with `keepNames` fixed, `identifiers: true, keepNames: true`. Either way, change the test `keeps the source's function names` in `HallOfFame/UI/build.test.ts` with it.
+- **Date**: 2026-12-03
+
 ## bun docs pass
 
 - **Read up to**: 1.4.4

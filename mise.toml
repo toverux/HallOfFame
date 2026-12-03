@@ -11,6 +11,7 @@ min_version = { hard = "2026.11.0", soft = "2026.11.1" }
 bun = "1.4.4"
 dotnet = "10.0.403"
 oxipng = "10.2.1"
+sentry-cli = "3.8.2"
 
 [env]
 # The Crowdin project `mise l10n:pull` and `mise l10n:push` work on, by its numeric ID. The token
@@ -206,10 +207,21 @@ run = "bun test scripts --pass-with-no-tests"
 # =============
 
 [tasks."publish"]
-description = "Builds the mod in Release and publishes it as a new version on Paradox Mods."
+description = "Builds the mod in Release, publishes it as a new version on Paradox Mods, then uploads the UI source map to Sentry. Needs SENTRY_AUTH_TOKEN."
 raw = true
 lock = "HallOfFame:deploy"
-run = "dotnet publish HallOfFame/HallOfFame.csproj -p:PublishProfile=PublishNewVersion"
+# A failed ModPublisher run fails `dotnet publish` (its Exec checks the exit code), which stops the
+# list before the upload.
+run = [
+  "dotnet publish HallOfFame/HallOfFame.csproj -p:PublishProfile=PublishNewVersion",
+  "mise publish:sourcemaps"
+]
+
+[tasks."publish:sourcemaps"]
+description = "Uploads the UI bundle and its source map to Sentry under the csproj version's release, to retry an upload `mise publish` failed. Run it before any other build: it uploads the last build's map, which must be the published one's. Needs SENTRY_AUTH_TOKEN."
+raw = true
+lock = "HallOfFame:deploy"
+run = "bun scripts/upload-sourcemaps.ts"
 
 [tasks."publish:page"]
 description = "Updates the Paradox Mods page from PublishConfiguration.xml (description, tags, thumbnail and screenshots) without shipping a version."

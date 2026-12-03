@@ -32,6 +32,12 @@ if (!localModsPath) {
 // The toolchain deploys the DLL to the same folder, its DeployDir.
 const outputDirectory = path.join(localModsPath, mod.id);
 
+// The source map stays out of the deploy folder, which the toolchain ships whole to Paradox Mods:
+// publishing uploads it to Sentry from here. The build test points it at a temporary folder, so a
+// test run never overwrites the map of a build just published.
+const sourceMapDirectory =
+  process.env.HOF_SOURCEMAPS_PATH ?? path.join(import.meta.dir, 'sourcemaps');
+
 const sourceDirectory = path.join(import.meta.dir, 'src');
 
 // The csproj `Version` is the mod's single version source. The game parses the banner's version as
@@ -124,7 +130,12 @@ async function bundle(): Promise<boolean> {
     entrypoints: [entryPoint],
     target: 'browser',
     format: 'esm',
-    minify: true,
+    // Identifiers stay unminified, so stacks name the real functions: Bun's source maps carry no
+    // `names` for Sentry to restore them from, and its `keepNames` does nothing.
+    minify: { whitespace: true, syntax: true, identifiers: false },
+    // External: the bundle carries no `sourceMappingURL`, only a `debugId` comment, and its
+    // mappings account for the banner's lines.
+    sourcemap: 'external',
     banner,
     // Selects the production JSX runtime (jsx, not jsxDEV), as the game ships production React.
     define: { 'process.env.NODE_ENV': '"production"' },
@@ -147,8 +158,8 @@ async function bundle(): Promise<boolean> {
   const js = result.outputs.find(output => output.kind == 'entry-point');
   const images = result.outputs.filter(output => output.kind == 'asset');
 
-  if (!js) {
-    console.error(`Bun.build produced no JS entry point.`);
+  if (!js?.sourcemap) {
+    console.error(`Bun.build produced no JS entry point, or no source map for it.`);
 
     return false;
   }
@@ -179,6 +190,8 @@ async function bundle(): Promise<boolean> {
 
   await Promise.all([
     Bun.write(path.join(outputDirectory, `${mod.id}.mjs`), js),
+    // Named after the bundle, the pair `sentry-cli sourcemaps upload` matches.
+    Bun.write(path.join(sourceMapDirectory, `${mod.id}.mjs.map`), js.sourcemap),
     // Written even when empty: the entry point declares `hasCSS = true`, and a missing stylesheet
     // hangs the game's module loader for every mod.
     Bun.write(path.join(outputDirectory, `${mod.id}.css`), css),

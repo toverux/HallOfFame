@@ -32,7 +32,8 @@ public sealed class GameUIModuleUrlTests {
       "The game serves mods' UI modules from another URL since a game update: the mod's UI " +
       "errors go unreported and its images stop loading. Read the new URL in " +
       "UIModuleAsset.couiPath, then update BUNDLE_URL in error-reporting.ts, publicPath in " +
-      "build.ts, the image URLs in Settings.cs and StatsNotificationSystem.cs, and this test."
+      "build.ts, --url-prefix in scripts/upload-sourcemaps.ts, the image URLs in Settings.cs and " +
+      "StatsNotificationSystem.cs, and this test."
     );
   }
 }
