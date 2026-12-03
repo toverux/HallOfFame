@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { EventInputProvider } from 'cs2/input';
-import { noop } from '../testing/fixtures';
+import {
+  EventInputProvider,
+  FocusDisabled,
+  type InputActions,
+  InputActionConsumer
+} from 'cs2/input';
+import type { PropsWithChildren, ReactElement } from 'react';
+import { nextFrame, noop } from '../testing/fixtures';
 import { emitEvent, resetBindings, setBinding } from '../testing/game-setup';
 import { FullscreenImage } from './fullscreen-image';
 
@@ -138,11 +144,15 @@ describe('FullscreenImage', () => {
 
     render(
       <EventInputProvider>
-        <FullscreenImage
-          src='coui://halloffame/full.jpg'
-          placeholderSrc='live://halloffame/preview'
-          onClose={onClose}
-        />
+        {/* Holding the focus off it, as in the game: with no focus tree above it, a focus-bound
+            consumer would hear the action too. */}
+        <FocusDisabled>
+          <FullscreenImage
+            src='coui://halloffame/full.jpg'
+            placeholderSrc='live://halloffame/preview'
+            onClose={onClose}
+          />
+        </FocusDisabled>
       </EventInputProvider>
     );
 
@@ -154,5 +164,64 @@ describe('FullscreenImage', () => {
     });
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it(`keeps a gamepad's navigation and Select from the controls it covers`, async () => {
+    const onCoveredAction = mock(noop);
+
+    // A control under the image, listening whatever holds the focus as nothing is focused here.
+    const coveredActions: InputActions = {
+      'Move Vertical': onCoveredAction,
+      'Select': onCoveredAction
+    };
+
+    setBinding('input', 'actionNames', ['Move Vertical', 'Select', 'Back']);
+
+    function Screen({ children }: Readonly<PropsWithChildren>): ReactElement {
+      return (
+        <EventInputProvider>
+          <InputActionConsumer actions={coveredActions} ignoreFocusState={true} />
+          {/* With no focus tree above it, the close button would count as focused and take Select
+              itself; in the game the focus stays on the controls under the image. */}
+          <FocusDisabled>{children}</FocusDisabled>
+        </EventInputProvider>
+      );
+    }
+
+    function navigate(): void {
+      act(() => {
+        emitEvent('input.onActionPerformed.update', { action: 'Move Vertical', value: 1 });
+        emitEvent('input.onActionPerformed.update', { action: 'Select', value: null });
+      });
+    }
+
+    const { rerender } = render(<Screen />);
+
+    // The input stack takes in a new consumer on the next frame.
+    await nextFrame();
+
+    // The control: with no image over it, the control hears both.
+    navigate();
+
+    expect(onCoveredAction).toHaveBeenCalledTimes(2);
+
+    rerender(
+      <Screen>
+        <FullscreenImage
+          src='coui://halloffame/full.jpg'
+          placeholderSrc='live://halloffame/preview'
+          onClose={noop}
+        />
+      </Screen>
+    );
+
+    await nextFrame();
+
+    navigate();
+
+    // On a failure, the game's input stack no longer stops an action at the newest consumer that
+    // takes it: read `dispatchInputEvent` in the readable bundle, then rework `FullscreenImage`'s
+    // actions.
+    expect(onCoveredAction).toHaveBeenCalledTimes(2);
   });
 });

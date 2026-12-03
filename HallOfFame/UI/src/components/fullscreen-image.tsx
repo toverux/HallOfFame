@@ -1,4 +1,9 @@
-import { ActiveControlSchemeInputHint, type InputActions, InputActionConsumer } from 'cs2/input';
+import {
+  ActiveControlSchemeInputHint,
+  type InputActions,
+  InputActionConsumer,
+  navActions
+} from 'cs2/input';
 import { Button, Icon } from 'cs2/ui';
 import { type ReactElement, useMemo } from 'react';
 import { createPortal } from 'react-dom';
@@ -17,7 +22,17 @@ export function FullscreenImage({
   placeholderSrc,
   onClose
 }: Readonly<{ src: string; placeholderSrc: string; onClose: () => void }>): ReactElement {
-  const actions = useMemo((): InputActions => ({ Back: onClose }), [onClose]);
+  const actions = useMemo(
+    (): InputActions => ({
+      // Taking a gamepad's navigation and Select keeps them from moving the focus over the controls
+      // under the image and pressing one unseen: the input stack hands an action to the first
+      // consumer from its top that takes it, this newest one (the game bundle's
+      // `dispatchInputEvent`, and checked in the game by sending them).
+      ...Object.fromEntries(navActions.map(action => [action, takeAction])),
+      Back: onClose
+    }),
+    [onClose]
+  );
 
   const isLoaded = useImageLoaded(src);
 
@@ -25,7 +40,14 @@ export function FullscreenImage({
     // Photo mode keeps its focus outside the path Back travels along, so a consumer waiting for
     // focus would never hear it: this one listens whatever holds the focus.
     <InputActionConsumer actions={actions} ignoreFocusState={true}>
-      <div className={styles.fullscreenImage} onClick={onClose}>
+      <div
+        className={styles.fullscreenImage}
+        onClick={event => {
+          // React bubbles a click through the portal along the component tree, up to the caller's
+          // own handlers, where a shortcut that maximizes the image would reopen it.
+          event.stopPropagation();
+          onClose();
+        }}>
         <div
           className={styles.fullscreenImageLayer}
           style={{ backgroundImage: `url(${placeholderSrc})` }}
@@ -66,4 +88,8 @@ const keyTheme = { button: styles.fullscreenImageCloseKey };
 
 function stopPropagation(event: { stopPropagation: () => void }): void {
   event.stopPropagation();
+}
+
+function takeAction(): void {
+  // Taken, doing nothing: anything but `false` ends the action's way down the input stack.
 }

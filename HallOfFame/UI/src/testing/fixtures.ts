@@ -211,6 +211,18 @@ export function noop(): void {
 }
 
 /**
+ * Settles on the next animation frame, once every frame callback queued before it has run.
+ */
+export function nextFrame(): Promise<void> {
+  // oxlint-disable-next-line promise/avoid-new - requestAnimationFrame only takes a callback
+  return new Promise(resolve => {
+    requestAnimationFrame(() => {
+      resolve();
+    });
+  });
+}
+
+/**
  * Builds a {@link PhotoModeProperty}, a number with the game's default fraction digits unless
  * overridden.
  */
