@@ -28,9 +28,12 @@ public sealed class ScreenshotTests {
       )
     );
 
-    Assert.Equal(14.5, Assert.IsType<double>(screenshot.RenderConditions["time.hour"]));
-    Assert.Equal("Summer", Assert.IsType<string>(screenshot.RenderConditions["climate.season"]));
-    Assert.False(Assert.IsType<bool>(screenshot.RenderConditions["options.dayNightVisuals"]));
+    Assert.Equal(14.5, Assert.IsType<double>(screenshot.RenderConditions["time.hour"].Value));
+    Assert.Equal(
+      "Summer",
+      Assert.IsType<string>(screenshot.RenderConditions["climate.season"].Value)
+    );
+    Assert.False(Assert.IsType<bool>(screenshot.RenderConditions["options.dayNightVisuals"].Value));
 
     // The server accepts no other kind of value, so one is dropped rather than failing the decode.
     Assert.False(screenshot.RenderConditions.ContainsKey("nested"));

@@ -7,12 +7,10 @@ namespace HallOfFame.Domain;
 
 /// <summary>
 /// The conditions a screenshot was taken in, an open map of names to numbers, text, or booleans
-/// that the mod recorded at upload and the server returns as is.
-/// Each value keeps its JSON type: a <see cref="double"/>, a <see cref="string"/>, or a
-/// <see cref="bool"/>.
+/// that the mod recorded at upload and the server returns as is, each value keeping its JSON type.
 /// </summary>
 [JsonConverter(typeof(Converter))]
-internal sealed class RenderConditions : Dictionary<string, object> {
+internal sealed class RenderConditions : Dictionary<string, RenderConditionValue> {
   /// <summary>
   /// Colossal.Json decodes no value into <see cref="object"/>, so the map is read from its raw
   /// JSON object.
@@ -29,7 +27,7 @@ internal sealed class RenderConditions : Dictionary<string, object> {
 
       // net48's KeyValuePair has no deconstruction.
       foreach (var entry in proxyObject) {
-        object? decoded = entry.Value switch {
+        RenderConditionValue? decoded = entry.Value switch {
           ProxyNumber number => number.ToDouble(CultureInfo.InvariantCulture),
           ProxyString text => text.ToString(CultureInfo.InvariantCulture),
           ProxyBoolean boolean => boolean.ToBoolean(CultureInfo.InvariantCulture),
@@ -38,8 +36,8 @@ internal sealed class RenderConditions : Dictionary<string, object> {
 
         // The server accepts no other kind of value; one is dropped rather than failing the
         // screenshot's decode.
-        if (decoded is not null) {
-          conditions[entry.Key] = decoded;
+        if (decoded is {} value) {
+          conditions[entry.Key] = value;
         }
       }
 
@@ -47,3 +45,8 @@ internal sealed class RenderConditions : Dictionary<string, object> {
     }
   }
 }
+
+/// <summary>
+/// A render condition's value, of one of the JSON types the server accepts for it.
+/// </summary>
+internal union RenderConditionValue(double, string, bool);

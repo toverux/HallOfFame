@@ -179,9 +179,8 @@ internal sealed class ScreenshotValueWriter : IWriter<Screenshot?> {
         case string text: writer.Write(text); break;
         case bool boolean: writer.Write(boolean); break;
         default:
-          // The decoder keeps no other kind of value.
           throw new InvalidOperationException(
-            $"Unexpected render condition value type {condition.Value.GetType()}."
+            $"Unknown render condition value {condition.Value} for {condition.Key}."
           );
       }
     }
