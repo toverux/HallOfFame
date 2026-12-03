@@ -72,6 +72,7 @@ describe('Tooltip', () => {
     fireEvent.mouseOver(anchor(ANCHOR_B));
 
     await expectHidden(TIP_A);
+
     expect(isShown(TIP_B)).toBe(false);
 
     fireEvent.mouseMove(anchor(ANCHOR_B));

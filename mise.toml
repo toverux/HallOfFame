@@ -5,11 +5,13 @@
 
 # hard: the oldest mise that reads this file, the first with task `lock`. soft: the one the template
 # last passed on.
-min_version = { hard = "2026.11.0", soft = "2026.11.1" }
+min_version = { hard = "2026.11.0", soft = "2026.12.2" }
 
 [tools]
-bun = "1.4.4"
-dotnet = "10.0.403"
+bun = "1.4.5"
+# global.json pins the same SDK: mise installs every SDK into one shared root, where the newest
+# would win over this pin.
+dotnet = "11.0.100"
 oxipng = "10.2.1"
 sentry-cli = "3.8.2"
 
@@ -188,7 +190,7 @@ description = "Runs the full test suite: the off-engine C# tests, the UI tests, 
 depends = ["test:cs", "test:ui", "test:scripts"]
 
 [tasks."test:cs"]
-description = "Runs the off-engine C# tests on .NET 10 with xUnit. Skips the UI build, the mod post-processor, and the deploy step (none are needed by the tests)."
+description = "Runs the off-engine C# tests on .NET 11 with xUnit. Skips the UI build, the mod post-processor, and the deploy step (none are needed by the tests)."
 raw = true
 run = "dotnet test --project HallOfFame.Tests -p:SkipBuildUI=true -p:SkipModPostProcess=true"
 

@@ -1,4 +1,4 @@
-# Where .NET 10 differs from the game's runtime
+# Where CoreCLR differs from the game's runtime
 
 Measured with the same program on CoreCLR (.NET 10) and upstream Mono 6.14.1, the closest runtime to the game's, which runs Unity's own fork of Mono.
 A result that goes through one of these passes off-engine and can still be wrong in game: write the code so it holds on both, then check it in game, through the unity eval.

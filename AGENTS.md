@@ -11,7 +11,7 @@ A mod has two halves talking over cohtml bindings: the C# logic in `HallOfFame`,
 ## Tech stack
 
 - [mise-en-place](https://mise.jdx.dev): manages dev tools, env vars, and tasks for this repo.
-- C# 14 on `net48`, built with the CS2 modding toolchain; the off-engine tests are xUnit v3 on .NET 10.
+- C# 15 on `net48`, built with the CS2 modding toolchain; the off-engine tests are xUnit v3 on .NET 11.
 - React 18 and TypeScript with SCSS modules, bundled, packaged and tested with bun (`HallOfFame/UI/build.ts`), formatted with `bun fmt` on an oxfmt configuration, and linted with oxlint.
 - The UI runs in Coherent Gameface (cohtml), not a browser: web features can be missing or behave differently, so check the `gameface` skill before relying on one.
 - The csmodding plugins are a prerequisite: `coherent-gameface` (the `gameface` skills and the `game_*` MCP tools), `cs2-modding`, and `unity-devtools`. When any of them is missing from a session that touches the game, the UI, or the decompile, stop before starting work and ask the user to load it.
@@ -20,7 +20,7 @@ A mod has two halves talking over cohtml bindings: the C# logic in `HallOfFame`,
 
 C#, same in `HallOfFame` and `HallOfFame.Tests` (`Directory.Build.props` and `Directory.Build.targets`):
 
-- `LangVersion` 14, overriding the toolchain's 9.0. The mod targets `net48`, PolySharp polyfilling what it lacks; the tests target `net10.0`.
+- `LangVersion` 15, overriding the toolchain's 9.0. The mod targets `net48`, PolySharp polyfilling what it lacks; the tests target `net11.0`.
 - `Nullable` and `TreatWarningsAsErrors` enabled: fix a warning or suppress it inline with a justification.
   The game's assemblies carry no nullable annotations: before using a game API new to the code, check in the decompile whether each reference it returns can be null.
 - `ImplicitUsings` off: write every `using` explicitly.

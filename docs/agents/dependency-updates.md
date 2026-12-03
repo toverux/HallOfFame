@@ -6,14 +6,14 @@ A declined adoption stays out until its reason no longer holds, and a docs pass 
 
 ## react, react-dom, @types/react, @types/react-dom
 
-- **Skipped**: 18.3.1 (types 18.3.31 / 18.3.7) → 19.3.1 (types 19.3.0 / 19.3.0)
+- **Skipped**: 18.3.1 (types 18.3.32 / 18.3.7) → 19.3.1 (types 19.3.3 / 19.3.0)
 - **Reason**: React is a `window` external (`windowExternals` in `HallOfFame/UI/build.ts`), so the mod binds to the React the game supplies at runtime rather than to its own copy. The game ships 18.3.1, and the packages here only exist to type and compile against it.
 - **Blocked until**: Cities: Skylines II itself ships a different React. The pin follows the game, never the registry.
 - **Date**: 2026-10-23
 
 ## sass
 
-- **Skipped**: 1.78.0 → 1.107.1
+- **Skipped**: 1.78.0 → 1.108.2
 - **Reason**: Versions above 1.78 emit CSS Color 4 syntax wherever it is shorter, which Coherent Gameface cannot parse. The change is invisible to a changelog, which has no reason to call browser-valid output breaking, and invisible to the build, which compiles happily either way; it only shows up rendered in the game.
 - **Blocked until**: Gameface parses CSS Color 4, or sass grows a way to hold its output to the older syntax. Treat this as permanent.
 - **Date**: 2026-11-05
@@ -41,13 +41,13 @@ A declined adoption stays out until its reason no longer holds, and a docs pass 
 
 ## bun docs pass
 
-- **Read up to**: 1.4.4
-- **Date**: 2026-11-05
+- **Read up to**: 1.4.5
+- **Date**: 2026-12-03
 
 ## bun: ReadableStream `text()`
 
 - **Declined adoption**: `child.stdout.text()` in place of `new Response(child.stdout).text()` in the scripts reading a child's output.
-- **Reason**: The trial failed the type check: `@types/bun` 1.4.4 does not declare `text()` on `ReadableStream`, although the runtime has it.
+- **Reason**: The trial failed the type check, although the runtime has `text()`. `@types/bun` does declare it, in a `stream/web` module augmentation, so the failure has another cause, not yet found; the declarations are unchanged in 1.4.5.
 - **Date**: 2026-11-05
 
 ## bun: `Bun.Image` palette PNG

@@ -1,11 +1,11 @@
 ---
 name: hof-cs-offengine-testing
-description: Write and run the mod's C# tests off-engine, on .NET 10. Use when writing or running a C# test, when a test throws on a Unity or game type (SecurityException, TypeLoadException), or when deciding where logic goes so it stays testable.
+description: Write and run the mod's C# tests off-engine, on .NET 11. Use when writing or running a C# test, when a test throws on a Unity or game type (SecurityException, TypeLoadException), or when deciding where logic goes so it stays testable.
 ---
 
 # C# off-engine testing
 
-The mod's C# tests run **off-engine**: a `net10.0` xUnit v3 process on CoreCLR, alike on Linux and Windows, with no game, no Unity player and no ECS world.
+The mod's C# tests run **off-engine**: a `net11.0` xUnit v3 process on CoreCLR, alike on Linux and Windows, with no game, no Unity player and no ECS world.
 Everything below follows from that one fact.
 Code that reaches the engine (most Unity native calls, the game's logging stack, a live `World`) cannot run here, so the job is to test product logic in isolation and keep engine-bound code behind a seam you can fake.
 

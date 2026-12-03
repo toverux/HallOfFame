@@ -54,6 +54,7 @@ describe('MenuControlsNextButton', () => {
     await waitFor(() =>
       expect(slideshowTriggers()).toEqual(['hallOfFame.slideshow.nextScreenshot'])
     );
+
     expect(getUsageEvents()).toEqual([
       ['slideshow_navigated', { direction: 'next', via: 'action' }]
     ]);
@@ -82,6 +83,7 @@ describe('MenuControlsPreviousButton', () => {
     await waitFor(() =>
       expect(slideshowTriggers()).toEqual(['hallOfFame.slideshow.previousScreenshot'])
     );
+
     expect(getUsageEvents()).toEqual([
       ['slideshow_navigated', { direction: 'previous', via: 'action' }]
     ]);

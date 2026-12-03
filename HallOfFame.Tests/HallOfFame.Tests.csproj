@@ -3,7 +3,7 @@
     <!-- The off-engine tests run on CoreCLR, alike on Linux and Windows: xUnit v3 builds them as
          their own executable, which `dotnet test` starts through Microsoft.Testing.Platform (the
          root global.json opts into it) and an IDE or a shell can launch directly. -->
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
@@ -20,7 +20,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="xunit.v3" Version="4.0.2" />
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
   </ItemGroup>
 

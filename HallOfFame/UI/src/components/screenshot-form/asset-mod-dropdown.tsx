@@ -174,7 +174,6 @@ function AssetModMenu({
     if (scrollable) {
       scrollable.scrollTop = 0;
     }
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies - `matches` is the trigger
   }, [matches, scrollableRef]);
 
   return (
