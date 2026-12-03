@@ -26,9 +26,9 @@ internal sealed class DashboardService(
 ) {
   private readonly ScreenshotExporter exporter = new(api);
 
-  private DashboardState state = DashboardState.Closed;
+  private DashboardState state = new DashboardState.Closed();
 
-  private DashboardDetailState detail = DashboardDetailState.Closed;
+  private DashboardDetailState detail = new DashboardDetailState.Closed();
 
   /// <summary>
   /// Bumped by every load and every close,
@@ -60,8 +60,7 @@ internal sealed class DashboardService(
   /// A second open while loading is ignored, leaving the first fetch to answer.
   /// Designed never to throw, so the caller can fire-and-forget it.
   /// </summary>
-  internal Task Open() =>
-    this.state.Status is DashboardStatus.Loading ? Task.CompletedTask : this.Load();
+  internal Task Open() => this.state is DashboardState.Loading ? Task.CompletedTask : this.Load();
 
   /// <summary>
   /// Opens the panel straight on a screenshot's detail view, once the collection holding it is
@@ -70,7 +69,7 @@ internal sealed class DashboardService(
   /// Designed never to throw, so the caller can fire-and-forget it.
   /// </summary>
   internal async Task OpenOnScreenshot(string screenshotId) {
-    if (this.state.Status is DashboardStatus.Loading) {
+    if (this.state is DashboardState.Loading) {
       return;
     }
 
@@ -83,7 +82,7 @@ internal sealed class DashboardService(
   /// Designed never to throw, so the caller can fire-and-forget it.
   /// </summary>
   internal Task Refresh() =>
-    this.state.Status is DashboardStatus.Closed or DashboardStatus.Loading
+    this.state is DashboardState.Closed or DashboardState.Loading
       ? Task.CompletedTask
       : this.Load();
 
@@ -91,7 +90,7 @@ internal sealed class DashboardService(
   /// Closes the panel and drops the held collection, discarding the answer of any load in flight.
   /// </summary>
   internal void Close() {
-    if (this.state.Status is DashboardStatus.Closed) {
+    if (this.state is DashboardState.Closed) {
       return;
     }
 
@@ -99,7 +98,7 @@ internal sealed class DashboardService(
 
     // The dashboard first: the closing panel keeps the detail it last rendered while its exit
     // plays, where a detail closed first would swap it back to the grid as it fades.
-    this.Publish(DashboardState.Closed);
+    this.Publish(new DashboardState.Closed());
     this.CloseDetail();
   }
 
@@ -110,13 +109,13 @@ internal sealed class DashboardService(
   /// Designed never to throw, so the caller can fire-and-forget it.
   /// </summary>
   internal async Task OpenDetail(string screenshotId) {
-    if (this.state.Status is not DashboardStatus.Loaded) {
+    if (this.state is not DashboardState.Loaded) {
       return;
     }
 
     var generation = ++this.detailGeneration;
 
-    this.PublishDetail(DashboardDetailState.Loading(screenshotId));
+    this.PublishDetail(new DashboardDetailState.Loading(screenshotId));
 
     try {
       var screenshot = await api.GetScreenshot(screenshotId);
@@ -125,7 +124,7 @@ internal sealed class DashboardService(
         return;
       }
 
-      this.PublishDetail(DashboardDetailState.Loaded(screenshot));
+      this.PublishDetail(new DashboardDetailState.Loaded(screenshot));
     }
     catch (Exception ex) {
       this.LogFailure(ex);
@@ -134,7 +133,9 @@ internal sealed class DashboardService(
         return;
       }
 
-      this.PublishDetail(DashboardDetailState.Failed(screenshotId, ex.GetUserFriendlyMessage()));
+      this.PublishDetail(
+        new DashboardDetailState.Failed(screenshotId, ex.GetUserFriendlyMessage())
+      );
     }
   }
 
@@ -164,7 +165,7 @@ internal sealed class DashboardService(
   /// Returns to the grid, discarding the answer of any detail fetch in flight.
   /// </summary>
   internal void CloseDetail() {
-    if (this.detail.Status is DashboardStatus.Closed) {
+    if (this.detail is DashboardDetailState.Closed) {
       return;
     }
 
@@ -174,7 +175,7 @@ internal sealed class DashboardService(
     // answer is dropped anyway once the detail closes, the generation having moved on.
     this.isConfirming = false;
 
-    this.PublishDetail(DashboardDetailState.Closed);
+    this.PublishDetail(new DashboardDetailState.Closed());
   }
 
   /// <summary>
@@ -186,8 +187,8 @@ internal sealed class DashboardService(
   /// Resolves to whether the server took the edit.
   /// </summary>
   internal async Task<bool> Update(ScreenshotUpdate update) {
-    if (this.detail is not {
-        Status: DashboardStatus.Loaded, Screenshot: {} held, IsSaving: false, IsDeleting: false
+    if (this.detail is not DashboardDetailState.Loaded {
+        Screenshot: var held, IsSaving: false, IsDeleting: false
       }) {
       return false;
     }
@@ -196,7 +197,7 @@ internal sealed class DashboardService(
 
     var isSaved = false;
 
-    this.PublishDetail(DashboardDetailState.Loaded(held, isSaving: true));
+    this.PublishDetail(new DashboardDetailState.Loaded(held, IsSaving: true));
 
     try {
       var response = await api.UpdateScreenshot(held.Id, update);
@@ -209,16 +210,20 @@ internal sealed class DashboardService(
         : DashboardService.Merge(held, response, update);
 
       // The collection takes the edit even after Back, the server holding it either way.
-      if (this.state.Status is DashboardStatus.Loaded && this.state.Stats is {} stats) {
-        var screenshots = this.state.Screenshots
+      if (this.state is DashboardState.Loaded loaded) {
+        var screenshots = loaded.Screenshots
           .Select(item => item.Id == merged.Id ? DashboardService.MergeItem(item, merged) : item)
           .ToArray();
 
-        this.Publish(DashboardState.Loaded(screenshots, stats));
+        this.Publish(
+          loaded with {
+            Screenshots = screenshots
+          }
+        );
       }
 
       if (generation == this.detailGeneration) {
-        this.PublishDetail(DashboardDetailState.Loaded(merged));
+        this.PublishDetail(new DashboardDetailState.Loaded(merged));
       }
     }
     catch (Exception ex) {
@@ -230,7 +235,7 @@ internal sealed class DashboardService(
       }
 
       if (generation == this.detailGeneration) {
-        this.PublishDetail(DashboardDetailState.Loaded(held));
+        this.PublishDetail(new DashboardDetailState.Loaded(held));
       }
     }
 
@@ -248,8 +253,8 @@ internal sealed class DashboardService(
   /// leaves it on.
   /// </summary>
   internal async Task<bool> Delete() {
-    if (this.detail is not {
-        Status: DashboardStatus.Loaded, Screenshot: {} held, IsSaving: false, IsDeleting: false
+    if (this.detail is not DashboardDetailState.Loaded {
+        Screenshot: var held, IsSaving: false, IsDeleting: false
       }) {
       return false;
     }
@@ -264,7 +269,7 @@ internal sealed class DashboardService(
 
     var isDeleted = false;
 
-    this.PublishDetail(DashboardDetailState.Loaded(held, isDeleting: true));
+    this.PublishDetail(new DashboardDetailState.Loaded(held, IsDeleting: true));
 
     try {
       try {
@@ -282,10 +287,15 @@ internal sealed class DashboardService(
       // linger. A refused fetch keeps the ones held, the deletion having landed regardless.
       var stats = await this.TryRefreshStats();
 
-      if (this.state.Status is DashboardStatus.Loaded && this.state.Stats is {} heldStats) {
-        var screenshots = this.state.Screenshots.Where(item => item.Id != held.Id).ToArray();
+      if (this.state is DashboardState.Loaded loaded) {
+        var screenshots = loaded.Screenshots.Where(item => item.Id != held.Id).ToArray();
 
-        this.Publish(DashboardState.Loaded(screenshots, stats ?? heldStats));
+        this.Publish(
+          loaded with {
+            Screenshots = screenshots,
+            Stats = stats ?? loaded.Stats
+          }
+        );
       }
 
       if (generation == this.detailGeneration) {
@@ -300,7 +310,7 @@ internal sealed class DashboardService(
       }
 
       if (generation == this.detailGeneration) {
-        this.PublishDetail(DashboardDetailState.Loaded(held));
+        this.PublishDetail(new DashboardDetailState.Loaded(held));
       }
     }
 
@@ -314,8 +324,8 @@ internal sealed class DashboardService(
   /// about to change or drop.
   /// </summary>
   internal void ShowInSlideshow() {
-    if (this.detail is not {
-        Status: DashboardStatus.Loaded, Screenshot: {} held, IsSaving: false, IsDeleting: false
+    if (this.detail is not DashboardDetailState.Loaded {
+        Screenshot: var held, IsSaving: false, IsDeleting: false
       }) {
       return;
     }
@@ -335,8 +345,8 @@ internal sealed class DashboardService(
   /// </summary>
   internal async Task<bool> Download(string directory) {
     if (this.isDownloading ||
-      this.detail is not {
-        Status: DashboardStatus.Loaded, Screenshot: {} held, IsSaving: false, IsDeleting: false
+      this.detail is not DashboardDetailState.Loaded {
+        Screenshot: var held, IsSaving: false, IsDeleting: false
       }) {
       return false;
     }
@@ -373,7 +383,7 @@ internal sealed class DashboardService(
 
     // A reload replaces the collection the detail view was opened from.
     this.CloseDetail();
-    this.Publish(DashboardState.Loading);
+    this.Publish(new DashboardState.Loading());
 
     try {
       // Both requests run concurrently; either failing fails the load.
@@ -386,7 +396,7 @@ internal sealed class DashboardService(
         return;
       }
 
-      this.Publish(DashboardState.Loaded(await screenshotsTask, await statsTask));
+      this.Publish(new DashboardState.Loaded(await screenshotsTask, await statsTask));
     }
     catch (Exception ex) {
       this.LogFailure(ex);
@@ -395,7 +405,7 @@ internal sealed class DashboardService(
         return;
       }
 
-      this.Publish(DashboardState.Failed(ex.GetUserFriendlyMessage()));
+      this.Publish(new DashboardState.Failed(ex.GetUserFriendlyMessage()));
     }
   }
 
@@ -404,7 +414,7 @@ internal sealed class DashboardService(
   /// <c>true</c> without asking when it holds none, so no form can hold edits either.
   /// </summary>
   private async Task<bool> ConfirmDiscardEdits() {
-    if (this.detail is not { Status: DashboardStatus.Loaded, Screenshot: {} held }) {
+    if (this.detail is not DashboardDetailState.Loaded { Screenshot: var held }) {
       return true;
     }
 

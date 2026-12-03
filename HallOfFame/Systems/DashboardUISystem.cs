@@ -75,7 +75,7 @@ internal sealed partial class DashboardUISystem : UISystemBase, IDashboardPresen
       this.stateBinding = new ValueBinding<DashboardState>(
         DashboardUISystem.BindingGroup,
         "state",
-        DashboardState.Closed,
+        new DashboardState.Closed(),
         new DashboardStateValueWriter()
       );
 
@@ -84,7 +84,7 @@ internal sealed partial class DashboardUISystem : UISystemBase, IDashboardPresen
       this.detailBinding = new ValueBinding<DashboardDetailState>(
         DashboardUISystem.BindingGroup,
         "detail",
-        DashboardDetailState.Closed,
+        new DashboardDetailState.Closed(),
         new DashboardDetailStateValueWriter()
       );
 

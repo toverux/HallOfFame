@@ -26,8 +26,7 @@ public sealed class DashboardServiceTests {
     await service.Open();
 
     Assert.Equal(["Loading", "Loaded:a,b"], sink.Log);
-    Assert.Same(stats, sink.LastState.Stats);
-    Assert.Null(sink.LastState.Error);
+    Assert.Same(stats, sink.LastLoaded.Stats);
   }
 
   [Fact]
@@ -63,7 +62,7 @@ public sealed class DashboardServiceTests {
     Assert.Equal(["Loading", "Error"], sink.Log);
     Assert.Equal(
       $"HallOfFame.Common.ERROR_MESSAGE[{typeof(HttpServerException).FullName}]",
-      sink.LastState.Error?.id
+      Assert.IsType<DashboardState.Failed>(sink.LastState).Error.id
     );
     Assert.Single(silent);
     Assert.Empty(recoverable);
@@ -71,9 +70,7 @@ public sealed class DashboardServiceTests {
     await service.Refresh();
 
     Assert.Equal(2, fetchCount);
-    Assert.Equal(DashboardStatus.Loaded, sink.LastState.Status);
-    Assert.Null(sink.LastState.Error);
-    Assert.Equal("a", Assert.Single(sink.LastState.Screenshots).Id);
+    Assert.Equal("a", Assert.Single(sink.LastLoaded.Screenshots).Id);
   }
 
   [Fact]
@@ -111,8 +108,7 @@ public sealed class DashboardServiceTests {
 
     await service.Open();
 
-    Assert.Equal(DashboardStatus.Error, sink.LastState.Status);
-    Assert.NotNull(sink.LastState.Error);
+    Assert.IsType<DashboardState.Failed>(sink.LastState);
     Assert.Single(recoverable);
   }
 
@@ -183,8 +179,7 @@ public sealed class DashboardServiceTests {
     service.Close();
 
     Assert.Equal(["Loading", "Loaded:a", "Closed"], sink.Log);
-    Assert.Empty(sink.LastState.Screenshots);
-    Assert.Null(sink.LastState.Stats);
+    Assert.IsType<DashboardState.Closed>(sink.LastState);
   }
 
   [Fact]
@@ -206,8 +201,7 @@ public sealed class DashboardServiceTests {
     gate.SetResult([DashboardServiceTests.MakeScreenshot("a")]);
     await open;
 
-    Assert.Equal(DashboardStatus.Closed, sink.LastState.Status);
-    Assert.Empty(sink.LastState.Screenshots);
+    Assert.IsType<DashboardState.Closed>(sink.LastState);
   }
 
   [Fact]
@@ -246,8 +240,7 @@ public sealed class DashboardServiceTests {
     pending[0].SetResult([DashboardServiceTests.MakeScreenshot("old")]);
     await first;
 
-    Assert.Equal(DashboardStatus.Loaded, sink.LastState.Status);
-    Assert.Equal("new", Assert.Single(sink.LastState.Screenshots).Id);
+    Assert.Equal("new", Assert.Single(sink.LastLoaded.Screenshots).Id);
   }
 
   [Fact]
@@ -288,7 +281,7 @@ public sealed class DashboardServiceTests {
 
     Assert.Equal(["b"], requested);
     Assert.Equal(["Loading", "Loaded:a,b", "Detail:Loading:b", "Detail:Loaded:b"], sink.Log);
-    Assert.Same(full, sink.LastDetail.Screenshot);
+    Assert.Same(full, sink.LastLoadedDetail.Screenshot);
   }
 
   [Fact]
@@ -345,16 +338,16 @@ public sealed class DashboardServiceTests {
     await service.OpenDetail("a");
 
     Assert.Equal("Detail:Error:a", sink.Log.Last());
-    Assert.NotNull(sink.LastDetail.Error);
+    Assert.IsType<DashboardDetailState.Failed>(sink.LastDetail);
     Assert.Single(silent);
 
     await service.OpenDetail("a");
 
     Assert.Equal("Detail:Loaded:a", sink.Log.Last());
-    Assert.Null(sink.LastDetail.Error);
+    Assert.IsType<DashboardDetailState.Loaded>(sink.LastDetail);
 
     // The grid's collection stays loaded throughout.
-    Assert.Equal(DashboardStatus.Loaded, sink.LastState.Status);
+    Assert.IsType<DashboardState.Loaded>(sink.LastState);
   }
 
   [Fact]
@@ -425,7 +418,7 @@ public sealed class DashboardServiceTests {
     await first;
 
     Assert.Equal("Detail:Loaded:b", sink.Log.Last());
-    Assert.Equal("b", sink.LastDetail.Screenshot?.Id);
+    Assert.Equal("b", sink.LastLoadedDetail.Screenshot.Id);
   }
 
   [Fact]
@@ -753,14 +746,14 @@ public sealed class DashboardServiceTests {
       }
     );
 
-    var other = sink.LastState.Screenshots[1];
+    var other = sink.LastLoaded.Screenshots[1];
 
     Assert.True(await service.Update(update));
 
     Assert.Equal([("a", update)], sent);
     Assert.Equal(["Detail:Saving:a", "Loaded:a,b", "Detail:Loaded:a"], sink.Log);
 
-    var merged = sink.LastDetail.Screenshot!;
+    var merged = sink.LastLoadedDetail.Screenshot;
 
     Assert.Equal("New Town", merged.CityName);
     Assert.Null(merged.CityNameTranslated);
@@ -775,11 +768,11 @@ public sealed class DashboardServiceTests {
     Assert.Equal([12, 34], merged.ParadoxModIds);
     Assert.Equal(7, merged.LikesCount);
 
-    var item = sink.LastState.Screenshots[0];
+    var item = sink.LastLoaded.Screenshots[0];
 
     Assert.Equal("New Town", item.CityName);
     Assert.Equal("gold", item.Rank);
-    Assert.Same(other, sink.LastState.Screenshots[1]);
+    Assert.Same(other, sink.LastLoaded.Screenshots[1]);
   }
 
   [Fact]
@@ -822,7 +815,7 @@ public sealed class DashboardServiceTests {
     );
 
     Assert.Empty(fetches);
-    Assert.Same(refetched, sink.LastDetail.Screenshot);
+    Assert.Same(refetched, sink.LastLoadedDetail.Screenshot);
   }
 
   [Fact]
@@ -852,8 +845,7 @@ public sealed class DashboardServiceTests {
       }
     );
 
-    Assert.NotNull(sink.LastDetail.Screenshot);
-    Assert.Null(sink.LastDetail.Screenshot.ShowcasedMod);
+    Assert.Null(sink.LastLoadedDetail.Screenshot.ShowcasedMod);
   }
 
   [Fact]
@@ -876,7 +868,7 @@ public sealed class DashboardServiceTests {
       }
     );
 
-    var collection = sink.LastState.Screenshots;
+    var collection = sink.LastLoaded.Screenshots;
 
     // Must not throw despite the failed save.
     var isSaved = await service.Update(
@@ -887,8 +879,8 @@ public sealed class DashboardServiceTests {
 
     Assert.False(isSaved);
     Assert.Equal(["Detail:Saving:a", "Detail:Loaded:a"], sink.Log);
-    Assert.Same(held, sink.LastDetail.Screenshot);
-    Assert.Same(collection, sink.LastState.Screenshots);
+    Assert.Same(held, sink.LastLoadedDetail.Screenshot);
+    Assert.Same(collection, sink.LastLoaded.Screenshots);
     Assert.Single(silent);
     Assert.Equal(
       $"HallOfFame.Common.ERROR_MESSAGE[{typeof(HttpServerException).FullName}]",
@@ -921,7 +913,7 @@ public sealed class DashboardServiceTests {
 
     Assert.Single(recoverable);
     Assert.Empty(sink.Errors);
-    Assert.False(sink.LastDetail.IsSaving);
+    Assert.False(sink.LastLoadedDetail.IsSaving);
   }
 
   [Fact]
@@ -992,7 +984,7 @@ public sealed class DashboardServiceTests {
     await update;
 
     Assert.Equal(["Detail:Saving:a", "Detail:Closed", "Loaded:a,b"], sink.Log);
-    Assert.Equal("New Town", sink.LastState.Screenshots[0].CityName);
+    Assert.Equal("New Town", sink.LastLoaded.Screenshots[0].CityName);
   }
 
   [Fact]
@@ -1033,7 +1025,7 @@ public sealed class DashboardServiceTests {
     Assert.Same(held, Assert.Single(confirmed));
     Assert.Equal(["a"], deleted);
     Assert.Equal(["Detail:Deleting:a", "Loaded:b", "Detail:Closed"], sink.Log);
-    Assert.Same(refreshed, sink.LastState.Stats);
+    Assert.Same(refreshed, sink.LastLoaded.Stats);
     Assert.Equal(1, sink.DeletedSoundCount);
   }
 
@@ -1099,14 +1091,14 @@ public sealed class DashboardServiceTests {
       }
     );
 
-    var collection = sink.LastState.Screenshots;
+    var collection = sink.LastLoaded.Screenshots;
 
     // Must not throw despite the failed deletion.
     Assert.False(await service.Delete());
 
     Assert.Equal(["Detail:Deleting:a", "Detail:Loaded:a"], sink.Log);
-    Assert.Same(held, sink.LastDetail.Screenshot);
-    Assert.Same(collection, sink.LastState.Screenshots);
+    Assert.Same(held, sink.LastLoadedDetail.Screenshot);
+    Assert.Same(collection, sink.LastLoaded.Screenshots);
     Assert.Single(silent);
     Assert.Equal(
       $"HallOfFame.Common.ERROR_MESSAGE[{typeof(HttpServerException).FullName}]",
@@ -1138,12 +1130,12 @@ public sealed class DashboardServiceTests {
         : throw new HttpNetworkException("1", "offline")
     );
 
-    var stats = sink.LastState.Stats;
+    var stats = sink.LastLoaded.Stats;
 
     await service.Delete();
 
     Assert.Equal(["Detail:Deleting:a", "Loaded:b", "Detail:Closed"], sink.Log);
-    Assert.Same(stats, sink.LastState.Stats);
+    Assert.Same(stats, sink.LastLoaded.Stats);
     Assert.Single(silent);
     Assert.Empty(sink.Errors);
   }
@@ -1310,7 +1302,7 @@ public sealed class DashboardServiceTests {
     service.ShowInSlideshow();
 
     Assert.Empty(sink.ShownInSlideshow);
-    Assert.Equal(DashboardStatus.Loaded, sink.LastState.Status);
+    Assert.IsType<DashboardState.Loaded>(sink.LastState);
   }
 
   [Fact]
@@ -1451,7 +1443,7 @@ public sealed class DashboardServiceTests {
     gate.SetException(new HttpNetworkException("1", "offline"));
     await download;
 
-    Assert.Equal("New Town", sink.LastDetail.Screenshot?.CityName);
+    Assert.Equal("New Town", sink.LastLoadedDetail.Screenshot.CityName);
   }
 
   [Fact]

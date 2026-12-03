@@ -6,60 +6,31 @@ namespace HallOfFame.Services;
 /// <summary>
 /// Where the Creator Dashboard's detail view stands, as the UI shows it:
 /// closed while the grid shows, else the screenshot it opened on, fetched in full,
-/// each status with the payload it alone carries.
+/// one record per status, each carrying the payload it alone holds.
 /// Held apart from <see cref="DashboardState"/>, so opening a card never rewrites the collection.
 /// </summary>
-internal sealed record DashboardDetailState {
-  internal static readonly DashboardDetailState Closed = new(DashboardStatus.Closed, null);
-
-  internal DashboardStatus Status { get; }
+internal closed record DashboardDetailState {
+  internal sealed record Closed : DashboardDetailState;
 
   /// <summary>
-  /// The screenshot the detail view opened on, <c>null</c> when closed.
+  /// The screenshot the detail view opened on is being fetched in full.
   /// </summary>
-  internal string? ScreenshotId { get; }
+  internal sealed record Loading(string ScreenshotId) : DashboardDetailState;
 
   /// <summary>
-  /// The full screenshot with its showcased mod, <c>null</c> unless loaded.
+  /// The full screenshot with its showcased mod, and whether an edit
+  /// (<paramref name="IsSaving"/>) or its deletion (<paramref name="IsDeleting"/>) is on its way
+  /// to the server.
   /// </summary>
-  internal Screenshot? Screenshot { get; private init; }
+  internal sealed record Loaded(
+    Screenshot Screenshot,
+    bool IsSaving = false,
+    bool IsDeleting = false
+  ) : DashboardDetailState;
 
   /// <summary>
-  /// Whether an edit of the loaded screenshot is on its way to the server.
+  /// The fetch of the screenshot the detail view opened on failed, <paramref name="Error"/> saying
+  /// why.
   /// </summary>
-  internal bool IsSaving { get; private init; }
-
-  /// <summary>
-  /// Whether the loaded screenshot's deletion is on its way to the server.
-  /// </summary>
-  internal bool IsDeleting { get; private init; }
-
-  /// <summary>
-  /// Why the fetch failed, <c>null</c> unless in error.
-  /// </summary>
-  internal LocalizedString? Error { get; private init; }
-
-  private DashboardDetailState(DashboardStatus status, string? screenshotId) {
-    this.Status = status;
-    this.ScreenshotId = screenshotId;
-  }
-
-  internal static DashboardDetailState Loading(string screenshotId) =>
-    new(DashboardStatus.Loading, screenshotId);
-
-  internal static DashboardDetailState Loaded(
-    Screenshot screenshot,
-    bool isSaving = false,
-    bool isDeleting = false
-  ) =>
-    new(DashboardStatus.Loaded, screenshot.Id) {
-      Screenshot = screenshot,
-      IsSaving = isSaving,
-      IsDeleting = isDeleting
-    };
-
-  internal static DashboardDetailState Failed(string screenshotId, LocalizedString error) =>
-    new(DashboardStatus.Error, screenshotId) {
-      Error = error
-    };
+  internal sealed record Failed(string ScreenshotId, LocalizedString Error) : DashboardDetailState;
 }

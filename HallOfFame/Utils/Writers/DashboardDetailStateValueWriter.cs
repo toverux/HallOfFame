@@ -12,39 +12,46 @@ internal sealed class DashboardDetailStateValueWriter : IWriter<DashboardDetailS
   private static readonly ScreenshotValueWriter screenshotWriter = new();
 
   public void Write(IJsonWriter writer, DashboardDetailState value) {
-    var screenshot = value.Status is DashboardStatus.Loaded ? value.Screenshot : null;
-    var error = value.Status is DashboardStatus.Error ? value.Error : null;
+    var loaded = value as DashboardDetailState.Loaded;
+    var failed = value as DashboardDetailState.Failed;
+
+    var screenshotId = value switch {
+      DashboardDetailState.Closed => null,
+      DashboardDetailState.Loading(var id) => id,
+      DashboardDetailState.Loaded(var screenshot, _, _) => screenshot.Id,
+      DashboardDetailState.Failed(var id, _) => id
+    };
 
     // The payload a status adds is in the type name, as in DashboardStateValueWriter.
     writer.TypeBegin(
       $"{typeof(DashboardDetailState).FullName}" +
-      $"?Id={value.ScreenshotId is not null}" +
-      $"&Screenshot={screenshot is not null}" +
-      $"&Error={error is not null}"
+      $"?Id={screenshotId is not null}" +
+      $"&Screenshot={loaded is not null}" +
+      $"&Error={failed is not null}"
     );
 
     writer.PropertyName("status");
-    writer.Write(value.Status.ToWireName());
+    writer.Write(value.WireStatus);
 
-    if (value.ScreenshotId is {} screenshotId) {
+    if (screenshotId is not null) {
       writer.PropertyName("screenshotId");
       writer.Write(screenshotId);
     }
 
-    if (screenshot is not null) {
+    if (loaded is not null) {
       writer.PropertyName("screenshot");
-      DashboardDetailStateValueWriter.screenshotWriter.Write(writer, screenshot);
+      DashboardDetailStateValueWriter.screenshotWriter.Write(writer, loaded.Screenshot);
 
       writer.PropertyName("isSaving");
-      writer.Write(value.IsSaving);
+      writer.Write(loaded.IsSaving);
 
       writer.PropertyName("isDeleting");
-      writer.Write(value.IsDeleting);
+      writer.Write(loaded.IsDeleting);
     }
 
-    if (error is {} message) {
+    if (failed is not null) {
       writer.PropertyName("error");
-      message.Write(writer);
+      failed.Error.Write(writer);
     }
 
     writer.TypeEnd();

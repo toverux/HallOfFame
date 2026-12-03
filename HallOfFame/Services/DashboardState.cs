@@ -5,57 +5,26 @@ using HallOfFame.Domain;
 namespace HallOfFame.Services;
 
 /// <summary>
-/// Where the Creator Dashboard stands, as the UI shows it:
-/// each status with the payload it alone carries,
-/// so the UI never meets a collection without its stats or an error without its message.
+/// Where the Creator Dashboard stands, as the UI shows it: one record per status, each carrying the
+/// payload it alone holds, so the UI never meets a collection without its stats or an error without
+/// its message.
 /// </summary>
-internal sealed record DashboardState {
-  internal static readonly DashboardState Closed = new(DashboardStatus.Closed);
+internal closed record DashboardState {
+  internal sealed record Closed : DashboardState;
 
-  internal static readonly DashboardState Loading = new(DashboardStatus.Loading);
-
-  internal DashboardStatus Status { get; }
+  internal sealed record Loading : DashboardState;
 
   /// <summary>
-  /// The creator's whole collection in the server's order, empty unless loaded.
+  /// The creator's whole collection in the server's order, with their totals and ranking
+  /// thresholds.
   /// </summary>
-  internal IReadOnlyList<DashboardScreenshot> Screenshots { get; private init; } = [];
+  internal sealed record Loaded(
+    IReadOnlyList<DashboardScreenshot> Screenshots,
+    CreatorStats Stats
+  ) : DashboardState;
 
   /// <summary>
-  /// The creator's totals and ranking thresholds, <c>null</c> unless loaded.
+  /// The last load failed, <paramref name="Error"/> saying why.
   /// </summary>
-  internal CreatorStats? Stats { get; private init; }
-
-  /// <summary>
-  /// Why the last load failed, <c>null</c> unless in error.
-  /// </summary>
-  internal LocalizedString? Error { get; private init; }
-
-  private DashboardState(DashboardStatus status) {
-    this.Status = status;
-  }
-
-  internal static DashboardState Loaded(
-    IReadOnlyList<DashboardScreenshot> screenshots,
-    CreatorStats stats
-  ) =>
-    new(DashboardStatus.Loaded) {
-      Screenshots = screenshots,
-      Stats = stats
-    };
-
-  internal static DashboardState Failed(LocalizedString error) =>
-    new(DashboardStatus.Error) {
-      Error = error
-    };
-}
-
-internal enum DashboardStatus {
-  Closed,
-
-  Loading,
-
-  Loaded,
-
-  Error
+  internal sealed record Failed(LocalizedString Error) : DashboardState;
 }

@@ -16,29 +16,30 @@ internal sealed class DashboardStateValueWriter : IWriter<DashboardState> {
   private static readonly CreatorStatsValueWriter statsWriter = new();
 
   public void Write(IJsonWriter writer, DashboardState value) {
-    var stats = value.Status is DashboardStatus.Loaded ? value.Stats : null;
-    var error = value.Status is DashboardStatus.Error ? value.Error : null;
+    var loaded = value as DashboardState.Loaded;
+    var failed = value as DashboardState.Failed;
 
     // cohtml caches an object's shape by its type name and crashes the game when a later write
     // under that name carries other properties, so the payload a status adds is in the name.
     writer.TypeBegin(
-      $"{typeof(DashboardState).FullName}?Collection={stats is not null}&Error={error is not null}"
+      $"{typeof(DashboardState).FullName}" +
+      $"?Collection={loaded is not null}&Error={failed is not null}"
     );
 
     writer.PropertyName("status");
-    writer.Write(value.Status.ToWireName());
+    writer.Write(value.WireStatus);
 
-    if (stats is not null) {
+    if (loaded is not null) {
       writer.PropertyName("screenshots");
-      DashboardStateValueWriter.screenshotsWriter.Write(writer, value.Screenshots);
+      DashboardStateValueWriter.screenshotsWriter.Write(writer, loaded.Screenshots);
 
       writer.PropertyName("stats");
-      DashboardStateValueWriter.statsWriter.Write(writer, stats);
+      DashboardStateValueWriter.statsWriter.Write(writer, loaded.Stats);
     }
 
-    if (error is {} message) {
+    if (failed is not null) {
       writer.PropertyName("error");
-      message.Write(writer);
+      failed.Error.Write(writer);
     }
 
     writer.TypeEnd();

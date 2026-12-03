@@ -12,6 +12,8 @@ namespace HallOfFame.Tests.Utils.Writers;
 internal sealed class ShapeRecordingJsonWriter : IJsonWriter {
   private readonly Stack<(string TypeName, List<string> Properties)> openTypes = [];
 
+  private string? lastPropertyName;
+
   public string debugName => nameof(ShapeRecordingJsonWriter);
 
   /// <summary>
@@ -24,6 +26,12 @@ internal sealed class ShapeRecordingJsonWriter : IJsonWriter {
   /// </summary>
   internal IEnumerable<string> ConflictingTypeNames =>
     this.Shapes.Where(static shape => shape.Value.Count > 1).Select(static shape => shape.Key);
+
+  /// <summary>
+  /// Every string and boolean value written, in order, prefixed by the name of the property last
+  /// written (ex. "status=loaded").
+  /// </summary>
+  internal List<string> Values { get; } = [];
 
   public void TypeBegin(string name) => this.openTypes.Push((name, []));
 
@@ -40,7 +48,10 @@ internal sealed class ShapeRecordingJsonWriter : IJsonWriter {
     }
   }
 
-  public void PropertyName(string name) => this.openTypes.Peek().Properties.Add(name);
+  public void PropertyName(string name) {
+    this.openTypes.Peek().Properties.Add(name);
+    this.lastPropertyName = name;
+  }
 
   public void MapBegin(uint size) {
   }
@@ -57,8 +68,7 @@ internal sealed class ShapeRecordingJsonWriter : IJsonWriter {
   public void WriteNull() {
   }
 
-  public void Write(bool value) {
-  }
+  public void Write(bool value) => this.Values.Add($"{this.lastPropertyName}={value}");
 
   public void Write(int value) {
   }
@@ -78,6 +88,5 @@ internal sealed class ShapeRecordingJsonWriter : IJsonWriter {
   public void Write(double value) {
   }
 
-  public void Write(string value) {
-  }
+  public void Write(string value) => this.Values.Add($"{this.lastPropertyName}={value}");
 }

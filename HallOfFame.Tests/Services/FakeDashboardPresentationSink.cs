@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Game.UI.Localization;
 using HallOfFame.Domain;
 using HallOfFame.Services;
+using Xunit;
 
 namespace HallOfFame.Tests.Services;
 
@@ -21,9 +22,21 @@ internal sealed class FakeDashboardPresentationSink : IDashboardPresentationSink
   /// </summary>
   internal List<string> Log { get; } = [];
 
-  internal DashboardState LastState { get; private set; } = DashboardState.Closed;
+  internal DashboardState LastState { get; private set; } = new DashboardState.Closed();
 
-  internal DashboardDetailState LastDetail { get; private set; } = DashboardDetailState.Closed;
+  internal DashboardDetailState LastDetail { get; private set; } =
+    new DashboardDetailState.Closed();
+
+  /// <summary>
+  /// The last state pushed, which the test expects loaded.
+  /// </summary>
+  internal DashboardState.Loaded LastLoaded => Assert.IsType<DashboardState.Loaded>(this.LastState);
+
+  /// <summary>
+  /// The last detail pushed, which the test expects loaded.
+  /// </summary>
+  internal DashboardDetailState.Loaded LastLoadedDetail =>
+    Assert.IsType<DashboardDetailState.Loaded>(this.LastDetail);
 
   internal List<LocalizedString> Errors { get; } = [];
 
@@ -49,27 +62,31 @@ internal sealed class FakeDashboardPresentationSink : IDashboardPresentationSink
   public void Publish(DashboardState state) {
     this.LastState = state;
 
-    if (state.Status is DashboardStatus.Loaded) {
-      var ids = string.Join(",", state.Screenshots.Select(screenshot => screenshot.Id));
-
-      this.Log.Add($"{state.Status}:{ids}");
-    }
-    else {
-      this.Log.Add(state.Status.ToString());
-    }
+    this.Log.Add(
+      state switch {
+        DashboardState.Closed => "Closed",
+        DashboardState.Loading => "Loading",
+        DashboardState.Loaded loaded =>
+          $"Loaded:{string.Join(",", loaded.Screenshots.Select(static item => item.Id))}",
+        DashboardState.Failed => "Error"
+      }
+    );
   }
 
   public void PublishDetail(DashboardDetailState detail) {
     this.LastDetail = detail;
 
-    var status = detail switch {
-      { IsSaving: true } => "Saving",
-      { IsDeleting: true } => "Deleting",
-      _ => detail.Status.ToString()
-    };
-
     this.Log.Add(
-      detail.ScreenshotId is null ? $"Detail:{status}" : $"Detail:{status}:{detail.ScreenshotId}"
+      detail switch {
+        DashboardDetailState.Closed => "Detail:Closed",
+        DashboardDetailState.Loading(var id) => $"Detail:Loading:{id}",
+        DashboardDetailState.Loaded { IsSaving: true, Screenshot.Id: var id } =>
+          $"Detail:Saving:{id}",
+        DashboardDetailState.Loaded { IsDeleting: true, Screenshot.Id: var id } =>
+          $"Detail:Deleting:{id}",
+        DashboardDetailState.Loaded { Screenshot.Id: var id } => $"Detail:Loaded:{id}",
+        DashboardDetailState.Failed(var id, _) => $"Detail:Error:{id}"
+      }
     );
   }
 
