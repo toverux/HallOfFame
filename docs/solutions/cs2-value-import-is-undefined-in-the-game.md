@@ -6,8 +6,9 @@ symptoms:
   - 'Reading a member of a `cs2/*` enum throws "Cannot read properties of undefined"'
   - 'Focus errors in UI.log: "Cannot register child … Children are not allowed in this focus node!"'
   - 'Focus errors in UI.log: "Attempted to unregister mismatching focus key …"'
-tags: [cs2-ui, cs2-input, typings, focus, enums, cs2-types]
-updated: 2026-10-05
+  - 'React "Element type is invalid", its stack naming no frame of the mod'
+tags: [cs2-ui, cs2-input, typings, focus, enums, cs2-types, error-boundary]
+updated: 2026-12-03
 ---
 
 # A `cs2/*` value import is undefined in the game
@@ -45,6 +46,10 @@ Two families of declaration have no runtime counterpart:
   as Prevention says before calling an enum import a bug.
 
 Types erase, so only the values bite.
+
+A component imported that way and rendered throws React's `Element type is invalid` from React's own
+frames, so a filter on the stack naming the mod's bundle drops it: only a boundary around a tree the
+mod alone renders reports it (ADR 0006).
 
 ## Fix
 

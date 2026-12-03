@@ -6,6 +6,7 @@ symptoms:
   - 'The mod works alone or in a small playset and fails in a large one'
   - 'TypeError: Intl.Collator is not a constructor'
 tags: [cs2-ui, mod-loader, mod-conflict, intl, polyfill, ufuzzy]
+updated: 2026-12-03
 ---
 
 # A mod UI vanishes when its module throws on load
@@ -53,6 +54,9 @@ Construct libraries and read `Intl` inside functions rather than at module scope
 one feature, where the same throw at module load costs the whole UI. `asset-mod-search.test.ts` locks
 this case in by deleting `Intl.Collator` and re-importing the module behind a query-string
 specifier, which runs its module-scope code again.
+
+`index.tsx` loads the app inside a guard that reports a module-scope throw as fatal, so a mod UI
+missing silently means the throw escaped it, in one of the entry's static imports.
 
 To diagnose a silently missing mod UI in the live game, look for the mod's CSS `<link>` by id, which
 the loader adds only after a successful import. Then `game_eval` an
