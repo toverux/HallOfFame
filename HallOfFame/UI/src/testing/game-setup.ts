@@ -19,7 +19,8 @@
 //     That yields a single React instance shared by mod components, game components, and
 //     @testing-library/react, with a dev React (real `act`, hook validation) and no act/jsx shims.
 //   - The bundle exposes game modules on `window` (e.g. `window['cs2/api']`); each bare specifier
-//     is aliased to its window export via `mock.module`.
+//     is aliased to its window export via `mock.module`, `cs2/api` through a wrapper whose
+//     `bindValue` records each default for `resetBindings`.
 //   - The bundle talks to C# through a cohtml `engine` we supply. We implement the native engine
 //     hooks so ValueBinding/MapEntry subscribe requests are answered synchronously with configured
 //     (or default) values, and command triggers are recorded for assertions.

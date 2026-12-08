@@ -15,6 +15,7 @@ export function captureExtension(register: ModRegistrar, exportName: string): Mo
     }
   };
 
+  // A partial fake: it holds `extend` alone, all a registrar under test may call.
   register(fakeRegistry as unknown as ModuleRegistry);
 
   const enhancer = extensions.get(exportName);
